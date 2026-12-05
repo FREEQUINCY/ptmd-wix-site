@@ -1,0 +1,54 @@
+// Velo API Reference: https://www.wix.com/velo/reference/api-overview/introduction
+
+$w.onReady(function () {
+
+	// Write your Javascript code here using the Velo framework API
+
+	// Print hello world:
+	// console.log("Hello world!");
+
+	// Call functions on page elements, e.g.:
+	// $w("#button1").label = "Click me!";
+
+	// Click "Run", or Preview your site, to execute your code
+
+});
+
+// Assisted quotes for the two specialty paths that are not in the booking selector.
+import wixLocationFrontend from 'wix-location-frontend';
+import wixWindowFrontend from 'wix-window-frontend';
+const ptmdQuoteRoutes = Object.freeze({
+  'camper-ceramic-coating': ['/ceramic-coating-packages', 'Call for a camper coating quote'],
+  'fleet-detailing': ['/vehicle-type', 'Call for a fleet quote']
+});
+$w.onReady(function () {
+  if (wixWindowFrontend.viewMode !== 'Preview') return;
+  const phone = 'tel:+19194360143';
+  let original;
+  function syncSpecialtyQuote() {
+    const path = wixLocationFrontend.path;
+    if (!Array.isArray(path) || !path.length) return;
+    const parts = path.length === 1 ? [wixLocationFrontend.prefix, ...path] : path;
+    if (parts.length !== 2 || String(parts[0]).toLowerCase() !== 'services') return;
+    const rule = ptmdQuoteRoutes[String(parts[1]).toLowerCase()];
+    if (original && original.button.link === phone) {
+      if (rule && original.button.label === rule[1]) return;
+      original.button.link = original.link;
+      original.button.label = original.label;
+    }
+    original = null;
+    if (!rule) return;
+    const match = $w('Button').filter(b => b.label === 'Get a quote now!' && [rule[0], 'https://www.primetimemobiledetail.com'+rule[0]].includes(b.link));
+    if (match.length !== 1) return;
+    const button = match[0];
+    original = {button, label: button.label, link: button.link};
+    button.link = phone;
+    button.label = rule[1];
+  }
+  syncSpecialtyQuote();
+  // The dynamically bound button can become readable just after page readiness.
+  setTimeout(syncSpecialtyQuote, 300);
+  setTimeout(syncSpecialtyQuote, 1000);
+  $w('Dataset').forEach(ds => { if (typeof ds.onReady === 'function') ds.onReady(syncSpecialtyQuote); });
+  wixLocationFrontend.onChange(syncSpecialtyQuote);
+});
