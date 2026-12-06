@@ -1,3 +1,4 @@
+/* global globalThis, URL */
 // The code in this file will load on every page of your site
 
 $w.onReady(function () {
@@ -27,4 +28,31 @@ $w.onReady(() => {
     return {slot, src, status:'configured-not-yet-verified'};
   });
   console.log('[PTMD embed inventory]', JSON.stringify({page, rows}));
+});
+
+// Shared PTMD booking intent. Only the exact migrated embeds are bound.
+import ptmdServiceSite from 'wix-site-frontend';
+import { bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
+
+$w.onReady(() => {
+  if (ptmdInventoryWindow.rendering.env !== 'browser' || ptmdInventoryWindow.viewMode !== 'Site') return;
+  const routing = {
+    sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
+    navigate: ({path, pageId}) => {
+      if (pageId !== 'lx5iw' || path !== '/book-online') return false;
+      ptmdInventoryLocation.to(path);
+      return true;
+    },
+    makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, '0')).join('')
+  };
+  $w('HtmlComponent').forEach(frame => {
+    let source;
+    try { source = new URL(frame.src); } catch (_) { return; }
+    if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
+      bindWelcomeReviewsFrame(frame, routing);
+    } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
+      bindStandaloneBookingFrame(frame, routing);
+    }
+  });
 });
