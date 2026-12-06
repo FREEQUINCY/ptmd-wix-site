@@ -52,3 +52,52 @@ $w.onReady(function () {
   $w('Dataset').forEach(ds => { if (typeof ds.onReady === 'function') ds.onReady(syncSpecialtyQuote); });
   wixLocationFrontend.onChange(syncSpecialtyQuote);
 });
+
+// PTMD Learn More: the Wix CMS item selects the owner-hosted USR projection.
+// No Live CMS writes and no preview assets on the published Wix site.
+const ptmdLearnMoreHost = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev';
+const ptmdLearnMoreSlots = Object.freeze({
+  gallery: '#html28', benefits: '#html29', pricing: '#html32',
+  faq: '#html30', steps: '#html33'
+});
+const ptmdLearnMoreKeys = new Set([
+  'car-detailing', 'camper-ceramic-coating', 'car-ceramic-coating',
+  'boat-ceramic-coating', 'truck-wash-detailing', 'rv-detailing',
+  'ceramic-coating-summary', 'fleet-detailing', 'mobile-detailing-summary',
+  'boat-detailing', 'aircraft-detailing', 'private-collection-detailing'
+]);
+const ptmdNoVerifiedBenefits = new Set(['aircraft-detailing', 'private-collection-detailing']);
+
+$w.onReady(() => {
+  if (wixWindowFrontend.viewMode !== 'Preview') return;
+  const slots = Object.entries(ptmdLearnMoreSlots).map(([kind, id]) => [kind, $w(id)]);
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' ||
+      slots.some(([, slot]) => typeof slot?.expand !== 'function' || typeof slot?.collapse !== 'function')) {
+    console.warn('[PTMD Learn More] Current Wix layout does not expose all required slots.');
+    return;
+  }
+  function showCurrentService() {
+    const item = dataset.getCurrentItem();
+    const prefix = '/Services/';
+    const route = item?.['link-Services-serviceName'];
+    const resolved = item?._id && typeof route === 'string' && route.startsWith(prefix)
+      ? route.slice(prefix.length) : '';
+    const key = ptmdLearnMoreKeys.has(resolved) ? resolved : null;
+    console.info('[PTMD Learn More] preview service', key || 'unmapped');
+    for (const [kind, slot] of slots) {
+      if (!key || (kind === 'benefits' && ptmdNoVerifiedBenefits.has(key))) {
+        slot.collapse();
+        continue;
+      }
+      const path = kind === 'benefits' ? '/services/?view=detail&service=' : '/' + kind + '/?service=';
+      const url = ptmdLearnMoreHost + path + encodeURIComponent(key);
+      if (slot.src !== url) slot.src = url;
+      slot.expand();
+    }
+  }
+  dataset.onReady(() => {
+    dataset.onCurrentIndexChanged(showCurrentService);
+    showCurrentService();
+  });
+});
