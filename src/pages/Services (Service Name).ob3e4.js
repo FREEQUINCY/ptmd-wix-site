@@ -92,6 +92,9 @@ $w.onReady(() => {
     console.warn('[PTMD Learn More] Current Wix layout does not expose all required slots.');
     return;
   }
+  const booking = $w('#html27');
+  const bookingUrl = ptmdLearnMoreHost + '/booking-buttons/';
+  if (typeof booking?.onMessage === 'function' && booking.src !== bookingUrl) booking.src = bookingUrl;
   const priceText = $w('#text61');
   const locationText = $w('#text597');
   const defaultCity = 'Raleigh, North Carolina, USA';
@@ -104,7 +107,7 @@ $w.onReady(() => {
   priceText.text = '';
   function renderHero() {
     const price = currentService && (galleryHeroPrice || heroData?.prices?.[currentService] || ptmdDefaultHeroPrices[currentService]);
-    priceText.text = compact(price) ? price : '';
+    priceText.text = compact(price) ? price.split(' · ', 1)[0] : '';
     if (!priceSlot) return;
     if (!compact(price) || !price.startsWith('Starting at $')) {
       priceSlot.collapse();
