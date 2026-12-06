@@ -17,6 +17,7 @@ $w.onReady(function () {
 // Assisted quotes for the two specialty paths that are not in the booking selector.
 import wixLocationFrontend from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
+import { fetch as ptmdFetch } from 'wix-fetch';
 const ptmdQuoteRoutes = Object.freeze({
   'camper-ceramic-coating': ['/ceramic-coating-packages', 'Call for a camper coating quote'],
   'fleet-detailing': ['/vehicle-type', 'Call for a fleet quote']
@@ -77,6 +78,38 @@ $w.onReady(() => {
     console.warn('[PTMD Learn More] Current Wix layout does not expose all required slots.');
     return;
   }
+  const priceText = $w('#text61');
+  const locationText = $w('#text597');
+  const defaultCity = 'Raleigh, North Carolina, USA';
+  const compact = value => typeof value === 'string' && value.trim().length > 0 && value.length < 140;
+  let heroData;
+  let currentService = null;
+  let priceSlot;
+  locationText.text = defaultCity;
+  priceText.text = '';
+  function renderHero() {
+    const price = currentService && heroData?.prices?.[currentService];
+    priceText.text = compact(price) ? price : '';
+    if (!priceSlot) return;
+    if (!compact(price) || !price.startsWith('Starting at $')) {
+      priceSlot.collapse();
+      return;
+    }
+    const url = ptmdLearnMoreHost + '/pricing/?service=' + encodeURIComponent(currentService);
+    if (priceSlot.src !== url) priceSlot.src = url;
+    priceSlot.expand();
+  }
+  if (wixWindowFrontend.rendering.env === 'browser') {
+    ptmdFetch(ptmdLearnMoreHost + '/hero-context')
+      .then(reply => reply.ok ? reply.json() : null)
+      .then(payload => {
+        if (payload?.schema !== 'ptmd.hero-context.v1') return;
+        heroData = payload;
+        if (compact(payload.location)) locationText.text = payload.location;
+        renderHero();
+      })
+      .catch(() => { /* Keep Raleigh and don’t display an unverified price. */ });
+  }
   function showCurrentService() {
     const item = dataset.getCurrentItem();
     const prefix = '/Services/';
@@ -84,8 +117,10 @@ $w.onReady(() => {
     const resolved = item?._id && typeof route === 'string' && route.startsWith(prefix)
       ? route.slice(prefix.length) : '';
     const key = ptmdLearnMoreKeys.has(resolved) ? resolved : null;
+    currentService = key;
     console.info('[PTMD Learn More] preview service', key || 'unmapped');
     for (const [kind, slot] of slots) {
+      if (kind === 'pricing') { priceSlot = slot; continue; }
       if (!key || (kind === 'benefits' && ptmdNoVerifiedBenefits.has(key))) {
         slot.collapse();
         continue;
@@ -95,6 +130,7 @@ $w.onReady(() => {
       if (slot.src !== url) slot.src = url;
       slot.expand();
     }
+    renderHero();
   }
   dataset.onReady(() => {
     dataset.onCurrentIndexChanged(showCurrentService);
