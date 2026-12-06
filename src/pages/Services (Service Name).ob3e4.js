@@ -67,6 +67,20 @@ const ptmdLearnMoreKeys = new Set([
   'ceramic-coating-summary', 'fleet-detailing', 'mobile-detailing-summary',
   'boat-detailing', 'aircraft-detailing', 'private-collection-detailing'
 ]);
+const ptmdDefaultHeroPrices = Object.freeze({
+  "car-detailing": "Starting at $80 for sedans · Exterior wash · Light Wash",
+  "camper-ceramic-coating": "Request a quote",
+  "car-ceramic-coating": "Starting at $600 · Silver exterior coating",
+  "boat-ceramic-coating": "Request a quote",
+  "truck-wash-detailing": "Starting at $130 · Tractor cab exterior wash",
+  "rv-detailing": "Starting at $8/ft · RV exterior wash",
+  "ceramic-coating-summary": "Starting at $600 · Automotive ceramic coating",
+  "fleet-detailing": "Request a quote",
+  "mobile-detailing-summary": "Starting at $80 for sedans · Exterior wash · Light Wash",
+  "boat-detailing": "Starting at $12/ft · Boat exterior wash",
+  "aircraft-detailing": "Request a quote",
+  "private-collection-detailing": "Request a quote"
+});
 const ptmdNoVerifiedBenefits = new Set(['aircraft-detailing', 'private-collection-detailing']);
 
 $w.onReady(() => {
@@ -83,12 +97,13 @@ $w.onReady(() => {
   const defaultCity = 'Raleigh, North Carolina, USA';
   const compact = value => typeof value === 'string' && value.trim().length > 0 && value.length < 140;
   let heroData;
+  let galleryHeroPrice;
   let currentService = null;
   let priceSlot;
   locationText.text = defaultCity;
   priceText.text = '';
   function renderHero() {
-    const price = currentService && heroData?.prices?.[currentService];
+    const price = currentService && (galleryHeroPrice || heroData?.prices?.[currentService] || ptmdDefaultHeroPrices[currentService]);
     priceText.text = compact(price) ? price : '';
     if (!priceSlot) return;
     if (!compact(price) || !price.startsWith('Starting at $')) {
@@ -110,6 +125,14 @@ $w.onReady(() => {
       })
       .catch(() => { /* Keep Raleigh and don’t display an unverified price. */ });
   }
+  const gallery = $w('#html28');
+  gallery.onMessage(({data}) => {
+    if (data?.type !== 'ptmd.hero-context.v1' || !currentService || data.service !== currentService ||
+        gallery.src !== ptmdLearnMoreHost + '/gallery/?service=' + encodeURIComponent(currentService)) return;
+    if (compact(data.location)) locationText.text = data.location;
+    if (compact(data.price)) galleryHeroPrice = data.price;
+    renderHero();
+  });
   function showCurrentService() {
     const item = dataset.getCurrentItem();
     const prefix = '/Services/';
@@ -117,6 +140,7 @@ $w.onReady(() => {
     const resolved = item?._id && typeof route === 'string' && route.startsWith(prefix)
       ? route.slice(prefix.length) : '';
     const key = ptmdLearnMoreKeys.has(resolved) ? resolved : null;
+    if (currentService !== key) galleryHeroPrice = null;
     currentService = key;
     console.info('[PTMD Learn More] preview service', key || 'unmapped');
     for (const [kind, slot] of slots) {
