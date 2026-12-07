@@ -9,7 +9,7 @@ $w.onReady(function () {
     // Click 'Preview' to run your code
 });
 
-/* global $w */
+/* global $w, globalThis */
 import wixData from 'wix-data';
 import wixLocation from 'wix-location-frontend';
 import wixSite from 'wix-site-frontend';
