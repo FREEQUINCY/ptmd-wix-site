@@ -30,9 +30,10 @@ $w.onReady(() => {
   console.log('[PTMD embed inventory]', JSON.stringify({page, rows}));
 });
 
-// Shared PTMD booking intent. Only the exact migrated embeds are bound.
+// Shared PTMD site-owned navigation. Narrow frame bindings, one native Wix navigator.
 import ptmdServiceSite from 'wix-site-frontend';
-import { bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
+import wixData from 'wix-data';
+import { bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
 
 $w.onReady(() => {
   if (ptmdInventoryWindow.rendering.env !== 'browser' || ptmdInventoryWindow.viewMode !== 'Site') return;
@@ -46,6 +47,19 @@ $w.onReady(() => {
     makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
       byte => byte.toString(16).padStart(2, '0')).join('')
   };
+  const servicesRouting = {
+    ...routing,
+    sources: {
+      ...routing.sources,
+      getById: id => wixData.get('Services', id),
+      getTruckOptionById: id => wixData.get('ServiceOptions', id).catch(() => null)
+    },
+    navigate: ({path}) => {
+      // The service resolver has matched an exact native page or consented CMS route.
+      ptmdInventoryLocation.to(path);
+      return true;
+    }
+  };
   $w('HtmlComponent').forEach(frame => {
     let source;
     try { source = new URL(frame.src); } catch (_) { return; }
@@ -53,6 +67,8 @@ $w.onReady(() => {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
       bindStandaloneBookingFrame(frame, routing);
+    } else if (source.href === 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/services/') {
+      bindServiceFrame(frame, servicesRouting);
     }
   });
 });

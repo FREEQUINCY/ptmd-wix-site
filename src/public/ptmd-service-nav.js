@@ -76,21 +76,24 @@ export async function resolveService(key, sources) {
     const page = candidates[0];
     if ((page.id && page.id !== target.pageId) || (page.pageId && page.pageId !== target.pageId)) return null;
     const path = internalPath(page.url, false);
-    return path ? { path, pageId: target.pageId } : null;
+    return path === target.expectedPath ? { path, pageId: target.pageId } : null;
   }
-  let item;
-  if (target.itemId) {
-    item = await sources.getById(target.itemId);
-    if (item?._id !== target.itemId) return null;
-  } else {
-    if (sources.preview !== true) return null; // No known live identity for these keys.
-    const candidates = await sources.findByExactName(target.exactSandboxName);
-    if (!Array.isArray(candidates) || candidates.length !== 1) return null;
-    item = candidates[0];
-    if (item?.serviceName !== target.exactSandboxName || typeof item?._id !== 'string') return null;
+  if (target.kind === 'cms-route') {
+    // Both observed native option records are keyed to the same live canonical route.
+    // Do not guess which duplicate renders, and reject any divergent known row.
+    const options = await Promise.all(target.itemIds.map(id => sources.getTruckOptionById(id)));
+    const known = options.filter(Boolean);
+    if (!known.length || options.some((item, i) => item && (
+      item._id !== target.itemIds[i] || item.serviceType !== 'Tractor Trailer' ||
+      internalPath(item['link-ServiceOptions-serviceType'], false) !== target.expectedPath
+    ))) return null;
+    return { path: target.expectedPath };
   }
-  const path = internalPath(item?.['link-Services-serviceName'], true);
-  return path ? { path, itemId: item._id } : null;
+  if (target.kind !== 'cms-item') return null;
+  const item = await sources.getById(target.itemId);
+  if (item?._id !== target.itemId) return null;
+  const path = internalPath(item['link-Services-serviceName'], true);
+  return path === target.expectedPath ? { path, itemId: item._id } : null;
 }
 
 export function bindServiceFrame(frame, { sources, navigate, makeNonce }) {
