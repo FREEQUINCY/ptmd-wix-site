@@ -185,36 +185,65 @@ $w.onReady(() => {
 });
 
 
-// Live Boat Ceramic projection. Keep the existing Preview-only and other service flows unchanged.
+// Service-specific live projection. Only approved Live CMS identities are accepted.
+const ptmdLivePricedServices = Object.freeze({
+  "car-detailing": [
+    "59eb74f8-ad50-450d-b7bc-dfb6efa7ffda",
+    "Car Detailing",
+    "Starting at $100 for sedans · Light Detail"
+  ],
+  "mobile-detailing-summary": [
+    "e5e81101-a654-4d9f-8d18-f5f34aaf77e0",
+    "Mobile Detailing Summary",
+    "Starting at $100 for sedans · Light Detail"
+  ]
+});
 $w.onReady(() => {
   if (wixWindowFrontend.viewMode !== 'Site') return;
   const dataset = $w('#dynamicDataset');
   if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
-  const slug = 'boat-ceramic-coating';
+  const prefix = '/Services/';
   const base = ptmdLearnMoreHost;
-  const routes = {
-    gallery: base + '/gallery/?service=' + slug,
-    benefits: base + '/services/?view=detail&service=' + slug,
-    faq: base + '/faq/?service=' + slug
-  };
-  let snapshot;
-  function refresh() {
-    const item = dataset.getCurrentItem();
-    const isMarine = item?._id === '2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b' &&
-      item['link-Services-serviceName'] === '/Services/' + slug &&
-      item.serviceName === 'Boat Ceramic Coating';
-    if (!isMarine) {
-      if (!snapshot) return;
-      for (const [slot, prior, injected] of snapshot.blocks) {
-        if (slot.src === injected) slot.src = prior;
-      }
-      const {priceText, pricing, label, wasCollapsed} = snapshot;
-      if (priceText.text === '') priceText.text = label;
-      if (!wasCollapsed && pricing.collapsed) pricing.expand();
-      snapshot = undefined;
-      return;
+  let active;
+  function selection(item) {
+    const route = item?.['link-Services-serviceName'];
+    if (typeof route !== 'string' || !route.startsWith(prefix)) return null;
+    const slug = route.slice(prefix.length);
+    if (slug === 'boat-ceramic-coating' && item._id === '2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b' &&
+        item.serviceName === 'Boat Ceramic Coating') return {slug, label: '', guide: null};
+    if (!Object.hasOwn(ptmdLivePricedServices, slug)) return null;
+    const [id, name, label] = ptmdLivePricedServices[slug];
+    if (item._id !== id || item.serviceName !== name) return null;
+    return {slug, label, guide: base + '/pricing/detailing/?service=' + encodeURIComponent(slug)};
+  }
+  function restore() {
+    if (!active) return;
+    for (const [slot, prior, injected] of active.blocks) {
+      if (slot.src === injected) slot.src = prior;
     }
-    if (snapshot) return;
+    const {priceText, pricing, label, originalPriceSrc, originalCollapsed, selected} = active;
+    if (priceText.text === selected.label) priceText.text = label;
+    if ((selected.guide === pricing.src) || (!selected.guide && pricing.src === originalPriceSrc)) {
+      if (selected.guide) pricing.src = originalPriceSrc;
+      if (originalCollapsed !== pricing.collapsed) {
+        if (originalCollapsed) pricing.collapse();
+        else pricing.expand();
+      }
+    }
+    active = undefined;
+  }
+  function refresh() {
+    const selected = selection(dataset.getCurrentItem());
+    if (active && active.selected.slug === selected?.slug) return;
+    restore();
+    if (!selected) return;
+
+    const key = encodeURIComponent(selected.slug);
+    const routes = {
+      gallery: base + '/gallery/?service=' + key,
+      benefits: base + '/services/?view=detail&service=' + key,
+      faq: base + '/faq/?service=' + key
+    };
     const blocks = Object.entries(routes).map(([kind, injected]) => {
       const slot = $w(ptmdLearnMoreSlots[kind]);
       return [slot, slot?.src, injected];
@@ -222,11 +251,17 @@ $w.onReady(() => {
     const priceText = $w('#text61');
     const pricing = $w(ptmdLearnMoreSlots.pricing);
     if (blocks.some(([, prior]) => typeof prior !== 'string') ||
+        typeof pricing?.src !== 'string' ||
         typeof pricing?.collapse !== 'function' || typeof pricing.expand !== 'function' ||
         typeof pricing.collapsed !== 'boolean' || typeof priceText?.text !== 'string') return;
-    snapshot = {blocks, priceText, pricing, label: priceText.text, wasCollapsed: pricing.collapsed};
-    priceText.text = '';
-    pricing.collapse();
+
+    active = {blocks, priceText, pricing, label: priceText.text, originalPriceSrc: pricing.src,
+      originalCollapsed: pricing.collapsed, selected};
+    priceText.text = selected.label;
+    if (selected.guide) {
+      if (pricing.src !== selected.guide) pricing.src = selected.guide;
+      if (pricing.collapsed) pricing.expand();
+    } else if (!pricing.collapsed) pricing.collapse();
     for (const [slot, prior, injected] of blocks) {
       if (prior !== injected) slot.src = injected;
     }
