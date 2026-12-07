@@ -69,6 +69,29 @@ $w.onReady(() => {
     }
   };
   const frames = $w('HtmlComponent');
+  const galleryRelease = 'https://ptmd-ceramic-summary.smartforms-ptmd-frontend.pages.dev/ceramic-summary/gallery/';
+  const galleryBefore = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_2bf06f7898f570e2bbc602d6140e73ee.html';
+  const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const cmsCeramicId = 'c327237e-4347-447f-a783-35a95e0b705c';
+  const cmsCeramicRoute = '/Services/ceramic-coating-summary';
+  if (isCeramicSummary) {
+    // The CMS item must still point to this exact public page. Never mutate the shared template's sources.
+    servicesRouting.sources.getById(cmsCeramicId).then(item => {
+      if (item?._id !== cmsCeramicId || item['link-Services-serviceName'] !== cmsCeramicRoute ||
+          String(ptmdInventoryLocation.prefix || '').toLowerCase() !== 'services' ||
+          ptmdInventoryLocation.path.length !== 1 ||
+          ptmdInventoryLocation.path[0].toLowerCase() !== 'ceramic-coating-summary') return;
+      const beforeGallery = frames.filter(frame => frame.id === 'html28' && frame.src === galleryBefore);
+      if (beforeGallery.length === 1) beforeGallery[0].src = galleryRelease;
+      const beforeBooking = frames.filter(frame => frame.id === 'html27' && frame.src === bookingBefore);
+      if (beforeBooking.length === 1) {
+        const booking = beforeBooking[0];
+        booking.src = bookingRelease;
+        if (!bindStandaloneBookingFrame(booking, routing)) booking.src = bookingBefore;
+      }
+    }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
+  }
   // Use the shared pin-free Reviews projection only on the Ceramic CMS item.
   // Leave the separate service-area map and all other service records alone.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
