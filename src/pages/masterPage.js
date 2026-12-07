@@ -39,8 +39,11 @@ $w.onReady(() => {
   if (ptmdInventoryWindow.rendering.env !== 'browser') return;
   const mode = ptmdInventoryWindow.viewMode;
   if (mode !== 'Site' && mode !== 'Preview') return;
-  const designPath = '/' + ptmdInventoryLocation.path.join('/').toLowerCase();
-  const isCeramicSummary = designPath === '/services/ceramic-coating-summary';
+  // Wix exposes a dynamic URL's collection prefix separately from its item path.
+  const itemPath = ptmdInventoryLocation.path.map(part => part.toLowerCase());
+  const group = String(ptmdInventoryLocation.prefix || '').toLowerCase();
+  const isCeramicSummary = group === 'services' &&
+    itemPath.length === 1 && itemPath[0] === 'ceramic-coating-summary';
   if (mode === 'Preview' && !isCeramicSummary) return;
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
@@ -70,7 +73,7 @@ $w.onReady(() => {
   // Leave the separate service-area map and all other service records alone.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
   const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const matches = isCeramicSummary ? frames.filter(frame => frame.src === legacyReviews) : [];
+  const matches = isCeramicSummary ? frames.filter(frame => frame.id === 'html26' && frame.src === legacyReviews) : [];
   const ceramicReviews = matches.length === 1 ? matches[0] : null;
   if (ceramicReviews) {
     ceramicReviews.src = canonicalReviews;
