@@ -33,7 +33,7 @@ $w.onReady(() => {
 // Shared PTMD site-owned navigation. Narrow frame bindings, one native Wix navigator.
 import ptmdServiceSite from 'wix-site-frontend';
 import wixData from 'wix-data';
-import { bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
+import { bindMoldServicesFrame, bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
 
 $w.onReady(() => {
   if (ptmdInventoryWindow.rendering.env !== 'browser' || ptmdInventoryWindow.viewMode !== 'Site') return;
@@ -69,6 +69,8 @@ $w.onReady(() => {
       bindStandaloneBookingFrame(frame, routing);
     } else if (source.href === 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/services/') {
       bindServiceFrame(frame, servicesRouting);
+    } else if (source.href === 'https://ptmd-mold-standards-test.smartforms-ptmd-frontend.pages.dev/vehicle-mold-removal/') {
+      bindMoldServicesFrame(frame, servicesRouting);
     }
   });
 });

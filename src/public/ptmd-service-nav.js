@@ -100,6 +100,13 @@ export function bindServiceFrame(frame, { sources, navigate, makeNonce }) {
   return bindFrame(frame, { sources, navigate, makeNonce }, servicesFrameOrigin, () => true);
 }
 
+const moldWrapperHosts = new Set(['ptmd-mold-standards-test.smartforms-ptmd-frontend.pages.dev']);
+const moldWrapperPaths = new Set(['/vehicle-mold-removal/']);
+export function bindMoldServicesFrame(frame, { sources, navigate, makeNonce }) {
+  const origin = src => frameOrigin(src, moldWrapperHosts, moldWrapperPaths);
+  return bindFrame(frame, { sources, navigate, makeNonce }, origin, () => true);
+}
+
 export function bindStandaloneBookingFrame(frame, { sources, navigate, makeNonce }) {
   return bindFrame(frame, { sources, navigate, makeNonce }, standaloneBookingFrameOrigin, key => key === 'book');
 }
