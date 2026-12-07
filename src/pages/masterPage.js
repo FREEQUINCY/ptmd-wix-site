@@ -36,7 +36,12 @@ import wixData from 'wix-data';
 import { bindMoldServicesFrame, bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
 
 $w.onReady(() => {
-  if (ptmdInventoryWindow.rendering.env !== 'browser' || ptmdInventoryWindow.viewMode !== 'Site') return;
+  if (ptmdInventoryWindow.rendering.env !== 'browser') return;
+  const mode = ptmdInventoryWindow.viewMode;
+  if (mode !== 'Site' && mode !== 'Preview') return;
+  const designPath = '/' + ptmdInventoryLocation.path.join('/').toLowerCase();
+  const isCeramicSummary = designPath === '/services/ceramic-coating-summary';
+  if (mode === 'Preview' && !isCeramicSummary) return;
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
@@ -60,7 +65,22 @@ $w.onReady(() => {
       return true;
     }
   };
-  $w('HtmlComponent').forEach(frame => {
+  const frames = $w('HtmlComponent');
+  // Use the shared pin-free Reviews projection only on the Ceramic CMS item.
+  // Leave the separate service-area map and all other service records alone.
+  const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const matches = isCeramicSummary ? frames.filter(frame => frame.src === legacyReviews) : [];
+  const ceramicReviews = matches.length === 1 ? matches[0] : null;
+  if (ceramicReviews) {
+    ceramicReviews.src = canonicalReviews;
+    if (mode === 'Preview') {
+      bindWelcomeReviewsFrame(ceramicReviews, routing);
+      return;
+    }
+  }
+  if (mode === 'Preview') return;
+  frames.forEach(frame => {
     let source;
     try { source = new URL(frame.src); } catch (_) { return; }
     if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
