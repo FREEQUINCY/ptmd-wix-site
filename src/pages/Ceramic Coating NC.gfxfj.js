@@ -18,11 +18,10 @@ import { resolveService, types } from 'public/ptmd-service-nav.js';
 const CERAMIC_SERVICES_ORIGIN = 'https://ptmd-ceramic-standalone.smartforms-ptmd-frontend.pages.dev';
 const CERAMIC_SERVICES_URL = CERAMIC_SERVICES_ORIGIN + '/services/';
 const CERAMIC_SERVICES_SLOT = 'html13';
-const CERAMIC_SERVICES_PREVIOUS = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/services/';
 
 $w.onReady(() => {
   const frame = $w('#' + CERAMIC_SERVICES_SLOT);
-  if (![CERAMIC_SERVICES_PREVIOUS, CERAMIC_SERVICES_URL].includes(frame.src)) return;
+  if (frame.src !== CERAMIC_SERVICES_URL) return;
   let nonce = null;
   let lastHello = -Infinity;
   let lastRequest = 0;
@@ -66,5 +65,4 @@ $w.onReady(() => {
     }
     frame.postMessage({ type: types.result, nonce: sentNonce, request: packet.request, ok: false });
   });
-  if (frame.src === CERAMIC_SERVICES_PREVIOUS) frame.src = CERAMIC_SERVICES_URL;
 });
