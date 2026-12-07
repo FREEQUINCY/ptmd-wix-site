@@ -82,6 +82,31 @@ const ptmdDefaultHeroPrices = Object.freeze({
   "private-collection-detailing": "Request a quote"
 });
 const ptmdNoVerifiedBenefits = new Set(['aircraft-detailing', 'private-collection-detailing']);
+const ptmdDefaultLocation = 'Raleigh, North Carolina, USA';
+let ptmdLocationRequest;
+function ptmdGetHeroContext() {
+  if (!ptmdLocationRequest) ptmdLocationRequest = ptmdFetch(ptmdLearnMoreHost + '/hero-context', {
+    cache: 'no-store', credentials: 'omit'
+  }).then(reply => reply.ok ? reply.json() : null).catch(() => null);
+  return ptmdLocationRequest;
+}
+function ptmdLocationLabel(context) {
+  const value = context?.location;
+  if (context?.schema !== 'ptmd.hero-context.v1' || typeof value !== 'string' || value.length > 110) return ptmdDefaultLocation;
+  const [city, state, country, ...rest] = value.split(', ');
+  const regions = new Set(['North Carolina', 'South Carolina', 'Virginia']);
+  if (!city?.trim() || city.includes(',') || [...city].some(c => c.charCodeAt(0) < 32)
+      || !regions.has(state) || country !== 'USA' || rest.length) return ptmdDefaultLocation;
+  return value;
+}
+// The location title belongs to the shared Wix template, independently of optional embeds.
+$w.onReady(() => {
+  const title = $w('#text597');
+  if (!title || typeof title.text !== 'string') return;
+  title.text = ptmdDefaultLocation;
+  if (wixWindowFrontend.rendering.env !== 'browser') return;
+  ptmdGetHeroContext().then(context => { title.text = ptmdLocationLabel(context); });
+});
 
 $w.onReady(() => {
   if (wixWindowFrontend.viewMode !== 'Preview') return;
@@ -96,14 +121,11 @@ $w.onReady(() => {
   const bookingUrl = ptmdLearnMoreHost + '/booking-buttons/';
   if (typeof booking?.onMessage === 'function' && booking.src !== bookingUrl) booking.src = bookingUrl;
   const priceText = $w('#text61');
-  const locationText = $w('#text597');
-  const defaultCity = 'Raleigh, North Carolina, USA';
   const compact = value => typeof value === 'string' && value.trim().length > 0 && value.length < 140;
   let heroData;
   let galleryHeroPrice;
   let currentService = null;
   let priceSlot;
-  locationText.text = defaultCity;
   priceText.text = '';
   function renderHero() {
     const price = currentService && (galleryHeroPrice || heroData?.prices?.[currentService] || ptmdDefaultHeroPrices[currentService]);
@@ -118,12 +140,10 @@ $w.onReady(() => {
     priceSlot.expand();
   }
   if (wixWindowFrontend.rendering.env === 'browser') {
-    ptmdFetch(ptmdLearnMoreHost + '/hero-context')
-      .then(reply => reply.ok ? reply.json() : null)
+    ptmdGetHeroContext()
       .then(payload => {
         if (payload?.schema !== 'ptmd.hero-context.v1') return;
         heroData = payload;
-        if (compact(payload.location)) locationText.text = payload.location;
         renderHero();
       })
       .catch(() => { /* Keep Raleigh and don’t display an unverified price. */ });
@@ -132,7 +152,6 @@ $w.onReady(() => {
   gallery.onMessage(({data}) => {
     if (data?.type !== 'ptmd.hero-context.v1' || !currentService || data.service !== currentService ||
         gallery.src !== ptmdLearnMoreHost + '/gallery/?service=' + encodeURIComponent(currentService)) return;
-    if (compact(data.location)) locationText.text = data.location;
     if (compact(data.price)) galleryHeroPrice = data.price;
     renderHero();
   });
@@ -164,3 +183,4 @@ $w.onReady(() => {
     showCurrentService();
   });
 });
+
