@@ -130,6 +130,94 @@ const usrBusiness = Object.freeze({
   address: {'@type':'PostalAddress', streetAddress:'335 Sherwee Dr Suite 101', addressLocality:'Raleigh', addressRegion:'NC', postalCode:'27603', addressCountry:'US'},
   openingHoursSpecification: [{'@type':'OpeningHoursSpecification', dayOfWeek:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(d=>'https://schema.org/'+d), opens:'07:00', closes:'19:00'}]
 });
+
+// Live correction for legacy Cary defaults and the upper Google Business Profile link.
+// Keep the broader USR/schema/catalog pilots Preview-only.
+const usrCaryCmsId = 'aa62bb7b-a5ed-46fa-a097-30df07fe1b3b';
+const usrLegacyCaryAbout = 'provides mobile vehicle care in Cary, North Carolina, dispatched from';
+const usrLegacyCaryHeading = 'Serving Cary Drivers, Neighborhoods & Workplaces';
+const usrLegacyInsuranceLink = 'https://support.google.com/localservices/answer/11455354?hl=en';
+const usrHeldLocationRoutes = new Set([
+  '/service-areas/northern-south-carolina-',
+  '/service-areas/southern-virginia-',
+  '/service-areas/silver-city-north-carolina'
+]);
+function usrApplyLegacyLocationFix(dataset, heading, intro, businessPanel, state) {
+  const item = dataset.getCurrentItem();
+  const route = usrCurrentCmsRoute(dataset);
+  const cary = route === usrCaryRoute && item && item._id === usrCaryCmsId;
+  const placeName = route && !usrHeldLocationRoutes.has(route) &&
+    Object.prototype.hasOwnProperty.call(usrLocationProjection, route) && usrLocationProjection[route];
+  const headingText = heading.text || '';
+  if (state.heading === undefined && headingText.startsWith(usrLegacyCaryHeading)) {
+    const plain = usrLegacyCaryHeading;
+    const entity = 'Serving Cary Drivers, Neighborhoods &amp; Workplaces';
+    const html = heading.html || '';
+    const fragment = html.includes(entity) ? entity : plain;
+    if (html.includes(fragment)) state.heading = {html, fragment};
+  }
+  if (state.heading && (headingText.startsWith(usrLegacyCaryHeading) || state.renderedHeading === heading.html)) {
+    const next = cary ? state.heading.html :
+      state.heading.html.replace(state.heading.fragment, placeName ? placeName + ' Service Area' : 'Mobile Detailing Service Area');
+    if (next !== heading.html) heading.html = next;
+    state.renderedHeading = heading.html;
+  }
+
+  const introText = (intro.text || '').replaceAll('\u00a0', ' ').trim();
+  if (!cary && introText.startsWith(usrCaryIntro)) {
+    if (!state.intro) state.intro = {html: intro.html, collapsed: intro.collapsed};
+    intro.text = '';
+    if (!intro.collapsed) intro.collapse();
+    state.renderedIntro = intro.html;
+  } else if (state.intro && (cary || intro.html !== state.renderedIntro)) {
+    if (cary && intro.html === state.renderedIntro) intro.html = state.intro.html;
+    if (!state.intro.collapsed && intro.collapsed) intro.expand();
+    state.intro = undefined;
+    state.renderedIntro = undefined;
+  }
+
+  businessPanel.forEachItem(($item, row) => {
+    const field = $item('#text569');
+    const before = field.html || '';
+    if (!row || !before) return;
+    if (row._id === 'j9r9uz7e' && (field.text || '').trim() === 'Google Business Profile') {
+      for (const quote of ['"', "'"]) {
+        const oldHref = 'href=' + quote + usrLegacyInsuranceLink + quote;
+        const index = before.indexOf(oldHref);
+        if (index !== -1 && index === before.lastIndexOf(oldHref)) {
+          field.html = before.replace(oldHref, 'href=' + quote + usrBusiness.sameAs[0] + quote);
+          break;
+        }
+      }
+      return;
+    }
+    if (row._id !== 'df26df0f-906e-4458-9106-75c76093e220') return;
+    if (!cary && before.includes(usrLegacyCaryAbout)) {
+      state.about = before;
+      state.renderedAbout = before.replace(usrLegacyCaryAbout, 'provides mobile vehicle care, dispatched from');
+      field.html = state.renderedAbout;
+    } else if (cary && state.about && state.renderedAbout === before) {
+      field.html = state.about;
+    }
+  });
+}
+$w.onReady(function () {
+  if (wixWindowFrontend.viewMode !== 'Site') return;
+  const dataset = $w('#dynamicDataset'), heading = $w('#text574'), intro = $w('#text577');
+  const businessPanel = $w('#repeater4'), state = {};
+  const update = () => usrApplyLegacyLocationFix(dataset, heading, intro, businessPanel, state);
+  return new Promise((resolve) => {
+    dataset.onReady(() => {
+      update();
+      if (wixWindowFrontend.rendering.env === 'browser') {
+        dataset.onCurrentIndexChanged(update);
+        wixLocationFrontend.onChange(update);
+      }
+      resolve();
+    });
+  });
+});
+
 function usrPublicGraph(route, city) {
   const url = usrOrigin + route, cityId = url + '#service-area', serviceId = url + '#mobile-detailing';
   return {'@context':'https://schema.org','@graph':[
