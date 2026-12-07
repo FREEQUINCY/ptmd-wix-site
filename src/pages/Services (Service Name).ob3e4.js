@@ -184,3 +184,29 @@ $w.onReady(() => {
   });
 });
 
+
+// Live Boat Ceramic projection. Keep the existing Preview-only and other service flows unchanged.
+$w.onReady(() => {
+  if (wixWindowFrontend.viewMode !== 'Site') return;
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  dataset.onReady(() => {
+    const item = dataset.getCurrentItem();
+    if (item?._id !== '2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b' ||
+        item['link-Services-serviceName'] !== '/Services/boat-ceramic-coating' ||
+        item.serviceName !== 'Boat Ceramic Coating') return;
+    const slug = 'boat-ceramic-coating';
+    const blocks = ['gallery', 'benefits', 'faq'].map(kind => [kind, $w(ptmdLearnMoreSlots[kind])]);
+    const priceText = $w('#text61');
+    const pricing = $w(ptmdLearnMoreSlots.pricing);
+    if (blocks.some(([, slot]) => typeof slot?.src !== 'string') ||
+        typeof pricing?.collapse !== 'function' || typeof priceText?.text !== 'string') return;
+    // Boat Ceramic is quote-only; don't display a starting-price label or an automotive price list.
+    priceText.text = '';
+    pricing.collapse();
+    for (const [kind, slot] of blocks) {
+      const url = ptmdLearnMoreHost + '/' + kind + '/?service=' + slug;
+      if (slot.src !== url) slot.src = url;
+    }
+  });
+});
