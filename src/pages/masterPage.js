@@ -42,9 +42,9 @@ $w.onReady(() => {
   // Wix exposes a dynamic URL's collection prefix separately from its item path.
   const itemPath = ptmdInventoryLocation.path.map(part => part.toLowerCase());
   const group = String(ptmdInventoryLocation.prefix || '').toLowerCase();
-  const isCeramicSummary = group === 'services' &&
-    itemPath.length === 1 && itemPath[0] === 'ceramic-coating-summary';
-  if (mode === 'Preview' && !isCeramicSummary) return;
+  const isServiceDetail = group === 'services' && itemPath.length === 1 && typeof itemPath[0] === 'string' && itemPath[0].length > 0;
+  const isCeramicSummary = isServiceDetail && itemPath[0] === 'ceramic-coating-summary';
+  if (mode === 'Preview' && !isServiceDetail) return;
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
@@ -92,19 +92,15 @@ $w.onReady(() => {
       }
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
-  // Use the shared pin-free Reviews projection only on the Ceramic CMS item.
-  // Leave the separate service-area map and all other service records alone.
+  // Service-detail mount only: use the existing pin-free Reviews projection.
+  // Do not change the separate map or any standalone Reviews embed.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
   const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const matches = isCeramicSummary ? frames.filter(frame => frame.id === 'html26' && frame.src === legacyReviews) : [];
-  const ceramicReviews = matches.length === 1 ? matches[0] : null;
-  if (ceramicReviews) {
-    ceramicReviews.src = canonicalReviews;
-    if (mode === 'Preview') {
-      bindWelcomeReviewsFrame(ceramicReviews, routing);
-      return;
-    }
-  }
+  const matches = isServiceDetail ? frames.filter(frame => frame.id === 'html26' &&
+    (frame.src === legacyReviews || frame.src === canonicalReviews)) : [];
+  const serviceReviews = matches.length === 1 ? matches[0] : null;
+  if (serviceReviews && serviceReviews.src === legacyReviews) serviceReviews.src = canonicalReviews;
+  if (mode === 'Preview' && serviceReviews) bindWelcomeReviewsFrame(serviceReviews, routing);
   if (mode === 'Preview') return;
   frames.forEach(frame => {
     let source;
