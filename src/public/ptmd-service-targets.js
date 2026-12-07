@@ -18,13 +18,6 @@ export const targets = Object.freeze({
     "title": "Paint Protection Film",
     "expectedPath": "/paintprotectionfilm"
   },
-  "ppf-quote": {
-    "kind": "wix-page",
-    "pageId": "dz9gk",
-    "title": "Paint Protection Film",
-    "expectedPath": "/paintprotectionfilm",
-    "fragment": "#beginyourrequestform"
-  },
   "mold": {
     "kind": "wix-page",
     "pageId": "xcupv",
