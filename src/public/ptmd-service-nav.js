@@ -76,7 +76,10 @@ export async function resolveService(key, sources) {
     const page = candidates[0];
     if ((page.id && page.id !== target.pageId) || (page.pageId && page.pageId !== target.pageId)) return null;
     const path = internalPath(page.url, false);
-    return path === target.expectedPath ? { path, pageId: target.pageId } : null;
+    if (path !== target.expectedPath) return null;
+    // The existing PPF quote form is a specific native Wix anchor, not a second booking funnel.
+    if (target.fragment !== undefined && (key !== 'ppf-quote' || target.fragment !== '#beginyourrequestform')) return null;
+    return { path: path + (target.fragment || ''), pageId: target.pageId };
   }
   if (target.kind === 'cms-route') {
     // Both observed native option records are keyed to the same live canonical route.
