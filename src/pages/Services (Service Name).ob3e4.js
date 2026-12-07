@@ -184,3 +184,55 @@ $w.onReady(() => {
   });
 });
 
+
+// Live Boat Ceramic projection. Keep the existing Preview-only and other service flows unchanged.
+$w.onReady(() => {
+  if (wixWindowFrontend.viewMode !== 'Site') return;
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  const slug = 'boat-ceramic-coating';
+  const base = ptmdLearnMoreHost;
+  const routes = {
+    gallery: base + '/gallery/?service=' + slug,
+    benefits: base + '/services/?view=detail&service=' + slug,
+    faq: base + '/faq/?service=' + slug
+  };
+  let snapshot;
+  function refresh() {
+    const item = dataset.getCurrentItem();
+    const isMarine = item?._id === '2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b' &&
+      item['link-Services-serviceName'] === '/Services/' + slug &&
+      item.serviceName === 'Boat Ceramic Coating';
+    if (!isMarine) {
+      if (!snapshot) return;
+      for (const [slot, prior, injected] of snapshot.blocks) {
+        if (slot.src === injected) slot.src = prior;
+      }
+      const {priceText, pricing, label, wasCollapsed} = snapshot;
+      if (priceText.text === '') priceText.text = label;
+      if (!wasCollapsed && pricing.collapsed) pricing.expand();
+      snapshot = undefined;
+      return;
+    }
+    if (snapshot) return;
+    const blocks = Object.entries(routes).map(([kind, injected]) => {
+      const slot = $w(ptmdLearnMoreSlots[kind]);
+      return [slot, slot?.src, injected];
+    });
+    const priceText = $w('#text61');
+    const pricing = $w(ptmdLearnMoreSlots.pricing);
+    if (blocks.some(([, prior]) => typeof prior !== 'string') ||
+        typeof pricing?.collapse !== 'function' || typeof pricing.expand !== 'function' ||
+        typeof pricing.collapsed !== 'boolean' || typeof priceText?.text !== 'string') return;
+    snapshot = {blocks, priceText, pricing, label: priceText.text, wasCollapsed: pricing.collapsed};
+    priceText.text = '';
+    pricing.collapse();
+    for (const [slot, prior, injected] of blocks) {
+      if (prior !== injected) slot.src = injected;
+    }
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    refresh();
+  });
+});
