@@ -190,12 +190,12 @@ const ptmdLivePricedServices = Object.freeze({
   "car-detailing": [
     "59eb74f8-ad50-450d-b7bc-dfb6efa7ffda",
     "Car Detailing",
-    "Starting at $100 for sedans · Light Detail"
+    "Light Detail from $100 · Sedan"
   ],
   "mobile-detailing-summary": [
     "e5e81101-a654-4d9f-8d18-f5f34aaf77e0",
     "Mobile Detailing Summary",
-    "Starting at $100 for sedans · Light Detail"
+    "Light Detail from $100 · Sedan"
   ]
 });
 $w.onReady(() => {
