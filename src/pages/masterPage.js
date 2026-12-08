@@ -44,12 +44,40 @@ $w.onReady(() => {
   const group = String(ptmdInventoryLocation.prefix || '').toLowerCase();
   const isServiceDetail = group === 'services' && itemPath.length === 1 && typeof itemPath[0] === 'string' && itemPath[0].length > 0;
   const isCeramicSummary = isServiceDetail && itemPath[0] === 'ceramic-coating-summary';
+  const carDetailingShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf/fTB5iOUolqSqpD2L5gkD';
+  const isAutoDetailing = () => {
+    const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
+    const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
+    return prefix === 'services' && parts.length === 1 && parts[0] === 'car-detailing';
+  };
+  const oldBookingLinks = new Set(['/book-online', 'https://www.primetimemobiledetail.com/book-online']);
+  const edited = new Map();
+  function syncAutoBooking() {
+    if (!isAutoDetailing()) {
+      for (const [button, old] of edited) {
+        if (button.link === carDetailingShop) {
+          button.link = old.link;
+          button.target = old.target;
+        }
+      }
+      edited.clear();
+      return;
+    }
+    for (const button of $w('Button')) {
+      if (button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
+      edited.set(button, {link: button.link, target: button.target});
+      button.link = carDetailingShop;
+      button.target = '_self';
+    }
+  }
+  syncAutoBooking();
+  ptmdInventoryLocation.onChange(syncAutoBooking);
   if (mode === 'Preview' && !isServiceDetail) return;
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
       if (pageId !== 'lx5iw' || path !== '/book-online') return false;
-      ptmdInventoryLocation.to(path);
+      ptmdInventoryLocation.to(isAutoDetailing() ? carDetailingShop : path);
       return true;
     },
     makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
