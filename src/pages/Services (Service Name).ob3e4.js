@@ -291,6 +291,8 @@ $w.onReady(() => {
 });
 
 // Photo/video gallery replaces only the former visual benefits in the CMS template.
+// Hide only Auto Detailing until replacement images are approved.
+const ptmdWorkGalleryPaused = new Set(['car-detailing', 'mobile-detailing-summary']);
 const ptmdWorkGalleryServices = new Set([
   'car-detailing', 'mobile-detailing-summary', 'boat-detailing', 'rv-detailing',
   'camper-ceramic-coating', 'car-ceramic-coating',
@@ -321,14 +323,21 @@ $w.onReady(() => {
     }
     const encoded = encodeURIComponent(slug);
     const url = ptmdLearnMoreHost + '/gallery/?service=' + encoded + '&placement=work-gallery';
-    if (media.src === url) return;
+    if (media.src === url) {
+      if (ptmdWorkGalleryPaused.has(slug) && !media.collapsed) media.collapse();
+      return;
+    }
     const previous = mounted && media.src === mounted.url ? mounted.previous : media.src;
     const knownSource = previous === legacy ||
       previous === ptmdLearnMoreHost + '/services/?view=detail&service=' + encoded ||
       previous === ptmdLearnMoreHost + '/benefits/?service=' + encoded;
     if (!knownSource) return;
-    media.src = url;
     mounted = {url, previous};
+    if (ptmdWorkGalleryPaused.has(slug)) {
+      if (!media.collapsed && typeof media.collapse === 'function') media.collapse();
+      return;
+    }
+    media.src = url;
     if (media.collapsed && typeof media.expand === 'function') media.expand();
   }
   dataset.onReady(() => {
