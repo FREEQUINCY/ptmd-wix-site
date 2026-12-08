@@ -289,3 +289,50 @@ $w.onReady(() => {
     refresh();
   });
 });
+
+// Photo/video gallery replaces only the former visual benefits in the CMS template.
+const ptmdWorkGalleryServices = new Set([
+  'car-detailing', 'mobile-detailing-summary', 'boat-detailing', 'rv-detailing',
+  'camper-ceramic-coating', 'car-ceramic-coating',
+  'ceramic-coating-summary', 'truck-wash-detailing', 'fleet-detailing'
+]);
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset');
+  const media = $w(ptmdLearnMoreSlots.benefits);
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function'
+      || typeof media?.onMessage !== 'function') return;
+  const legacy = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_fc3d299730faf04ad0d6c2c65434182a.html';
+  const prefix = '/Services/';
+  let mounted;
+  function refresh() {
+    const row = dataset.getCurrentItem();
+    const rowPath = row?.['link-Services-serviceName'];
+    const slug = row?._id && typeof rowPath === 'string' && rowPath.startsWith(prefix)
+      ? rowPath.slice(prefix.length) : '';
+    const parts = wixLocationFrontend.path;
+    const sitePath = Array.isArray(parts)
+      ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix, ...parts] : parts).join('/') : '';
+    if (!ptmdWorkGalleryServices.has(slug) || (mode === 'Site' && sitePath.toLowerCase() !== rowPath.toLowerCase())) {
+      if (mounted && media.src === mounted.url) media.src = mounted.previous;
+      mounted = undefined;
+      return;
+    }
+    const encoded = encodeURIComponent(slug);
+    const url = ptmdLearnMoreHost + '/gallery/?service=' + encoded + '&placement=work-gallery';
+    if (media.src === url) return;
+    const previous = mounted && media.src === mounted.url ? mounted.previous : media.src;
+    const knownSource = previous === legacy ||
+      previous === ptmdLearnMoreHost + '/services/?view=detail&service=' + encoded ||
+      previous === ptmdLearnMoreHost + '/benefits/?service=' + encoded;
+    if (!knownSource) return;
+    media.src = url;
+    mounted = {url, previous};
+    if (media.collapsed && typeof media.expand === 'function') media.expand();
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    refresh();
+  });
+});
