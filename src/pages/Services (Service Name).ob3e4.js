@@ -237,16 +237,15 @@ $w.onReady(() => {
   });
 });
 
-// Only the two Auto detail pages with the incorrectly wired ceramic-price component.
+// Auto Detailing's two live price-guide slots, using the existing canonical package block.
 $w.onReady(() => {
   if (wixWindowFrontend.rendering.env !== 'browser' || wixWindowFrontend.viewMode !== 'Site') return;
   const dataset = $w('#dynamicDataset');
   const price = $w(ptmdLearnMoreSlots.pricing);
   const old = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_2fcbb20f3af0d3556383ad9a29788cf7.html';
-  const origin = 'https://ptmd-detailing-packages.smartforms-ptmd-frontend.pages.dev';
-  const guide = origin + '/guide/';
+  const priorGuide = 'https://ptmd-detailing-packages.smartforms-ptmd-frontend.pages.dev/guide/';
+  const guide = 'https://ptmd-auto-pricing-block.smartforms-ptmd-frontend.pages.dev/?placement=wix-price-guide';
   const permitted = new Set(['/Services/car-detailing', '/Services/mobile-detailing-summary']);
-  const menus = new Set(['pricing-interior','pricing-exterior','pricing-interior-exterior']);
   if (typeof dataset?.onReady !== 'function' || typeof price?.onMessage !== 'function' ||
     typeof dataset.getCurrentItem !== 'function') return;
   const matches = () => {
@@ -257,26 +256,20 @@ $w.onReady(() => {
     const rowPath = row?.['link-Services-serviceName'];
     return Boolean(row?._id) && permitted.has(rowPath) && path.toLowerCase() === rowPath.toLowerCase();
   };
-  let active = false;
+  let before;
   function refresh() {
     if (!matches()) {
-      if (active && price.src === guide) price.src = old;
-      active = false;
+      if (before && price.src === guide) price.src = before;
+      before = undefined;
       return;
     }
-    if (!active && price.src !== old) return;
-    active = true;
+    if (!before) {
+      if (price.src !== old && price.src !== priorGuide) return;
+      before = price.src;
+    }
     if (price.src !== guide) price.src = guide;
     if (price.collapsed && typeof price.expand === 'function') price.expand();
   }
-  price.onMessage(event => {
-    const d = event?.data;
-    if (!active || !matches() || price.src !== guide || event.target?.id !== price.id ||
-      (typeof event.origin === 'string' && event.origin !== origin) ||
-      !d || typeof d !== 'object' || Object.keys(d).length !== 2 ||
-      d.type !== 'ptmd.detailing.pricing.v1' || !menus.has(d.menu)) return;
-    wixLocationFrontend.to('/' + d.menu);
-  });
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
     refresh();
