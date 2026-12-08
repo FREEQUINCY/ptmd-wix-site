@@ -24,9 +24,10 @@ export const targets = Object.freeze({
     "expectedPath": "/Services/car-detailing"
   },
   "ceramic": {
-    "kind": "cms-item",
-    "itemId": "c327237e-4347-447f-a783-35a95e0b705c",
-    "expectedPath": "/Services/ceramic-coating-summary"
+    "kind": "wix-page",
+    "pageId": "gfxfj",
+    "title": "Ceramic Coating NC",
+    "expectedPath": "/ceramic-coating-nc"
   },
   "boat": {
     "kind": "cms-item",
