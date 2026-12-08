@@ -59,7 +59,8 @@ $w.onReady(function () {
 const ptmdLearnMoreHost = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev';
 const ptmdLearnMoreSlots = Object.freeze({
   gallery: '#html28', benefits: '#html29', pricing: '#html32',
-  faq: '#html30', steps: '#html33'
+  // Policies & Guarantees (#html33) keeps its Wix-configured embed.
+  faq: '#html30'
 });
 const ptmdAutoGuideItems = new Map([
   ['/Services/car-detailing', '59eb74f8-ad50-450d-b7bc-dfb6efa7ffda'],
