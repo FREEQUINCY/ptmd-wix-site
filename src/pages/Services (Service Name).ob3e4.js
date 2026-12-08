@@ -61,6 +61,14 @@ const ptmdLearnMoreSlots = Object.freeze({
   gallery: '#html28', benefits: '#html29', pricing: '#html32',
   faq: '#html30', steps: '#html33'
 });
+const ptmdAutoGuideItems = new Map([
+  ['/Services/car-detailing', '59eb74f8-ad50-450d-b7bc-dfb6efa7ffda'],
+  ['/Services/mobile-detailing-summary', 'e5e81101-a654-4d9f-8d18-f5f34aaf77e0']
+]);
+function ptmdAutoGuideRow(item) {
+  const path = item?.['link-Services-serviceName'];
+  return typeof path === 'string' && ptmdAutoGuideItems.get(path) === item._id && ptmdAutoGuideItems.has(path);
+}
 const ptmdLearnMoreKeys = new Set([
   'car-detailing', 'camper-ceramic-coating', 'car-ceramic-coating',
   'boat-ceramic-coating', 'truck-wash-detailing', 'rv-detailing',
@@ -125,12 +133,13 @@ $w.onReady(() => {
   let heroData;
   let galleryHeroPrice;
   let currentService = null;
+  let canonicalGuide = false;
   let priceSlot;
   priceText.text = '';
   function renderHero() {
     const price = currentService && (galleryHeroPrice || heroData?.prices?.[currentService] || ptmdDefaultHeroPrices[currentService]);
     priceText.text = compact(price) ? price.split(' · ', 1)[0] : '';
-    if (!priceSlot) return;
+    if (!priceSlot || canonicalGuide) return;
     if (!compact(price) || !price.startsWith('Starting at $')) {
       priceSlot.collapse();
       return;
@@ -164,6 +173,7 @@ $w.onReady(() => {
     const key = ptmdLearnMoreKeys.has(resolved) ? resolved : null;
     if (currentService !== key) galleryHeroPrice = null;
     currentService = key;
+    canonicalGuide = ptmdAutoGuideRow(item);
     console.info('[PTMD Learn More] preview service', key || 'unmapped');
     for (const [kind, slot] of slots) {
       if (kind === 'pricing') { priceSlot = slot; continue; }
@@ -237,34 +247,38 @@ $w.onReady(() => {
   });
 });
 
-// Auto Detailing's two live price-guide slots, using the existing canonical package block.
+// Use the same price guide for the exact Auto Detailing items in Site and Editor Preview.
 $w.onReady(() => {
-  if (wixWindowFrontend.rendering.env !== 'browser' || wixWindowFrontend.viewMode !== 'Site') return;
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
   const price = $w(ptmdLearnMoreSlots.pricing);
   const old = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_2fcbb20f3af0d3556383ad9a29788cf7.html';
   const priorGuide = 'https://ptmd-detailing-packages.smartforms-ptmd-frontend.pages.dev/guide/';
   const guide = 'https://ptmd-auto-pricing-block.smartforms-ptmd-frontend.pages.dev/?placement=wix-price-guide';
-  const permitted = new Set(['/Services/car-detailing', '/Services/mobile-detailing-summary']);
   if (typeof dataset?.onReady !== 'function' || typeof price?.onMessage !== 'function' ||
     typeof dataset.getCurrentItem !== 'function') return;
   const matches = () => {
     const row = dataset.getCurrentItem();
+    if (!ptmdAutoGuideRow(row)) return false;
+    // Preview chooses the CMS item from the editor picker, not the public URL.
+    if (mode === 'Preview') return true;
     const parts = wixLocationFrontend.path;
     if (!Array.isArray(parts)) return false;
     const path = '/' + (parts.length === 1 ? [wixLocationFrontend.prefix,...parts] : parts).join('/');
     const rowPath = row?.['link-Services-serviceName'];
-    return Boolean(row?._id) && permitted.has(rowPath) && path.toLowerCase() === rowPath.toLowerCase();
+    return path.toLowerCase() === rowPath.toLowerCase();
   };
   let before;
   function refresh() {
     if (!matches()) {
-      if (before && price.src === guide) price.src = before;
+      if (before !== undefined && price.src === guide) price.src = before;
       before = undefined;
       return;
     }
-    if (!before) {
-      if (price.src !== old && price.src !== priorGuide) return;
+    if (before === undefined) {
+      if (typeof price.src !== 'string') return;
+      if (mode === 'Site' && price.src !== old && price.src !== priorGuide) return;
       before = price.src;
     }
     if (price.src !== guide) price.src = guide;
