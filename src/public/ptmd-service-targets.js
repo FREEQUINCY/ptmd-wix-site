@@ -20,8 +20,8 @@ export const targets = Object.freeze({
   },
   "car": {
     "kind": "cms-item",
-    "itemId": "59eb74f8-ad50-450d-b7bc-dfb6efa7ffda",
-    "expectedPath": "/Services/car-detailing"
+    "itemId": "e5e81101-a654-4d9f-8d18-f5f34aaf77e0",
+    "expectedPath": "/Services/mobile-detailing-summary"
   },
   "ceramic": {
     "kind": "wix-page",

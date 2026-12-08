@@ -48,7 +48,8 @@ $w.onReady(() => {
   const isAutoDetailing = () => {
     const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
     const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
-    return prefix === 'services' && parts.length === 1 && parts[0] === 'car-detailing';
+    return prefix === 'services' && parts.length === 1 &&
+      (parts[0] === 'mobile-detailing-summary' || parts[0] === 'car-detailing');
   };
   const oldBookingLinks = new Set(['/book-online', 'https://www.primetimemobiledetail.com/book-online']);
   const edited = new Map();
