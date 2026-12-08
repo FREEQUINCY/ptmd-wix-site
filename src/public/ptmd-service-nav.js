@@ -10,6 +10,8 @@ const childHosts = new Set([
   'ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev',
   'smartforms-ptmd-frontend.pages.dev',
   'ptmd-learn-more.smartforms-ptmd-frontend.pages.dev',
+  'ptmd-ceramic-standalone.smartforms-ptmd-frontend.pages.dev',
+  'ptmd-ppf-xpel.smartforms-ptmd-frontend.pages.dev',
   'ptmd-native-nav-qa.smartforms-ptmd-frontend.pages.dev'
 ]);
 function frameOrigin(src, permittedHosts, permittedPaths) {

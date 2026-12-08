@@ -24,9 +24,10 @@ export const targets = Object.freeze({
     "expectedPath": "/Services/car-detailing"
   },
   "ceramic": {
-    "kind": "cms-item",
-    "itemId": "c327237e-4347-447f-a783-35a95e0b705c",
-    "expectedPath": "/Services/ceramic-coating-summary"
+    "kind": "wix-page",
+    "pageId": "gfxfj",
+    "title": "Ceramic Coating NC",
+    "expectedPath": "/ceramic-coating-nc"
   },
   "boat": {
     "kind": "cms-item",
@@ -66,5 +67,21 @@ export const targets = Object.freeze({
       "70c058bc-6400-4a8b-9fd5-8aa7039606de"
     ],
     "expectedPath": "/serviceoptions/tractor-trailer"
+  },
+  "ppf": {
+    "kind": "wix-page",
+    "pageId": "dz9gk",
+    "title": "Paint Protection Film",
+    "expectedPath": "/paintprotectionfilm"
+  },
+  "boat-ceramic": {
+    "kind": "cms-item",
+    "itemId": "2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b",
+    "expectedPath": "/Services/boat-ceramic-coating"
+  },
+  "camper-ceramic": {
+    "kind": "cms-item",
+    "itemId": "fd407579-06aa-4f20-90d0-e02563f9bf8d",
+    "expectedPath": "/Services/camper-ceramic-coating"
   }
 });
