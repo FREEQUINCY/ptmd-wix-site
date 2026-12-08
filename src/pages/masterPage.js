@@ -73,7 +73,14 @@ $w.onReady(() => {
   }
   syncAutoBooking();
   ptmdInventoryLocation.onChange(syncAutoBooking);
-  if (mode === 'Preview' && !isServiceDetail) return;
+  // The same owner-hosted, summary-free Reviews feed applies to every known embed.
+  // Editor Preview can have no public route prefix, so do not gate this by path.
+  const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const frames = $w('HtmlComponent');
+  frames.forEach(frame => {
+    if (frame.src === legacyReviews) frame.src = canonicalReviews;
+  });
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
@@ -97,7 +104,10 @@ $w.onReady(() => {
       return true;
     }
   };
-  const frames = $w('HtmlComponent');
+  if (mode === 'Preview' && !isServiceDetail) {
+    frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
+    return;
+  }
   const galleryRelease = 'https://ptmd-ceramic-summary.smartforms-ptmd-frontend.pages.dev/ceramic-summary/gallery/';
   const galleryBefore = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_2bf06f7898f570e2bbc602d6140e73ee.html';
   const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
@@ -121,16 +131,10 @@ $w.onReady(() => {
       }
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
-  // Service-detail mount only: use the existing pin-free Reviews projection.
-  // Do not change the separate map or any standalone Reviews embed.
-  const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const matches = isServiceDetail ? frames.filter(frame => frame.id === 'html26' &&
-    (frame.src === legacyReviews || frame.src === canonicalReviews)) : [];
-  const serviceReviews = matches.length === 1 ? matches[0] : null;
-  if (serviceReviews && serviceReviews.src === legacyReviews) serviceReviews.src = canonicalReviews;
-  if (mode === 'Preview' && serviceReviews) bindWelcomeReviewsFrame(serviceReviews, routing);
-  if (mode === 'Preview') return;
+  if (mode === 'Preview') {
+    frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
+    return;
+  }
   const servicesHost = 'https://ptmd-services-live.smartforms-ptmd-frontend.pages.dev';
   const servicesRenderers = new Map([
     ['https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev','shared'],
