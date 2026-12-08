@@ -130,6 +130,13 @@ $w.onReady(() => {
   if (serviceReviews && serviceReviews.src === legacyReviews) serviceReviews.src = canonicalReviews;
   if (mode === 'Preview' && serviceReviews) bindWelcomeReviewsFrame(serviceReviews, routing);
   if (mode === 'Preview') return;
+  const servicesHost = 'https://ptmd-services-live.smartforms-ptmd-frontend.pages.dev';
+  const servicesRenderers = new Map([
+    ['https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev','shared'],
+    ['https://smartforms-ptmd-frontend.pages.dev','main'],
+    ['https://ptmd-ceramic-standalone.smartforms-ptmd-frontend.pages.dev','ceramic'],
+    ['https://ptmd-ppf-xpel.smartforms-ptmd-frontend.pages.dev','ppf']
+  ]);
   frames.forEach(frame => {
     let source;
     try { source = new URL(frame.src); } catch (_) { return; }
@@ -137,8 +144,14 @@ $w.onReady(() => {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
       bindStandaloneBookingFrame(frame, routing);
-    } else if (source.href === 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/services/') {
-      bindServiceFrame(frame, servicesRouting);
+    } else if (servicesRenderers.has(source.origin) &&
+        (source.pathname === '/services/' || source.pathname === '/services') &&
+        !source.username && !source.password && !source.hash) {
+      // Preserve the service-specific benefits view; replace only the known Services embed.
+      const prior = frame.src;
+      const renderer = servicesRenderers.get(source.origin);
+      frame.src = servicesHost + '/' + renderer + '/' + source.search;
+      if (!bindServiceFrame(frame, servicesRouting)) frame.src = prior;
     } else if (source.href === 'https://ptmd-mold-standards-test.smartforms-ptmd-frontend.pages.dev/vehicle-mold-removal/') {
       bindMoldServicesFrame(frame, servicesRouting);
     }

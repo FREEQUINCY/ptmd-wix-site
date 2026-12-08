@@ -30,7 +30,8 @@ const bookingHosts = new Set([
 ]);
 
 export function servicesFrameOrigin(src) {
-  return frameOrigin(src, childHosts, servicePaths);
+  return frameOrigin(src, new Set(['ptmd-services-live.smartforms-ptmd-frontend.pages.dev']),
+    new Set(['/shared/', '/main/', '/ceramic/', '/ppf/'])) || frameOrigin(src, childHosts, servicePaths);
 }
 
 const welcomeReviewsHosts = new Set(['ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev']);
