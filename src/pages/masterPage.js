@@ -123,16 +123,17 @@ $w.onReady(() => {
   };
   const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
-  const welcomeFrames = isWelcome() ? frames.filter(frame => frame.id === 'html24' &&
+  const scopedBookingSlot = isWelcome() ? 'html24' : isAutoDetailing() ? 'html27' : null;
+  const scopedBookingFrames = scopedBookingSlot ? frames.filter(frame => frame.id === scopedBookingSlot &&
     (frame.src === bookingBefore || frame.src === bookingRelease)) : [];
-  const welcomeFrame = welcomeFrames.length === 1 ? welcomeFrames[0] : null;
-  let welcomeFrameBound = false;
-  if (welcomeFrame) {
-    // The Editor model can still hold the old source; use the existing, live bridge on Welcome only.
-    const prior = welcomeFrame.src;
-    if (prior === bookingBefore) welcomeFrame.src = bookingRelease;
-    welcomeFrameBound = bindStandaloneBookingFrame(welcomeFrame, welcomeBooking);
-    if (!welcomeFrameBound) welcomeFrame.src = prior;
+  const scopedBookingFrame = scopedBookingFrames.length === 1 ? scopedBookingFrames[0] : null;
+  let scopedBookingBound = false;
+  if (scopedBookingFrame) {
+    // Keep the existing Call/Text widget and route the exact approved Book Online action in Wix.
+    const prior = scopedBookingFrame.src;
+    if (prior === bookingBefore) scopedBookingFrame.src = bookingRelease;
+    scopedBookingBound = bindStandaloneBookingFrame(scopedBookingFrame, scopedBookingSlot === 'html24' ? welcomeBooking : routing);
+    if (!scopedBookingBound) scopedBookingFrame.src = prior;
   }
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
@@ -176,7 +177,7 @@ $w.onReady(() => {
     if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
-      if (frame !== welcomeFrame || !welcomeFrameBound) {
+      if (frame !== scopedBookingFrame || !scopedBookingBound) {
         bindStandaloneBookingFrame(frame, frame.id === 'html24' ? welcomeBooking : routing);
       }
     } else if (servicesRenderers.has(source.origin) &&
