@@ -44,7 +44,12 @@ $w.onReady(() => {
   const group = String(ptmdInventoryLocation.prefix || '').toLowerCase();
   const isServiceDetail = group === 'services' && itemPath.length === 1 && typeof itemPath[0] === 'string' && itemPath[0].length > 0;
   const isCeramicSummary = isServiceDetail && itemPath[0] === 'ceramic-coating-summary';
-  const carDetailingShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf/fTB5iOUolqSqpD2L5gkD';
+  const generalShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf';
+  const carDetailingShop = generalShop + '/fTB5iOUolqSqpD2L5gkD';
+  const isWelcome = () => {
+    const page = ptmdServiceSite.currentPage;
+    return page?.type === 'static' && page.name === 'Welcome' && page.isHomePage === true;
+  };
   const isAutoDetailing = () => {
     const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
     const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
@@ -53,26 +58,29 @@ $w.onReady(() => {
   };
   const oldBookingLinks = new Set(['/book-online', 'https://www.primetimemobiledetail.com/book-online']);
   const edited = new Map();
-  function syncAutoBooking() {
-    if (!isAutoDetailing()) {
-      for (const [button, old] of edited) {
-        if (button.link === carDetailingShop) {
-          button.link = old.link;
-          button.target = old.target;
-        }
+  function syncNativeBooking() {
+    const home = isWelcome();
+    const auto = isAutoDetailing();
+    const destinationFor = button => home && button.id === 'button192' ? generalShop : auto ? carDetailingShop : null;
+    for (const [button, old] of edited) {
+      if (destinationFor(button) === old.destination) continue;
+      if (button.link === old.destination) {
+        button.link = old.link;
+        button.target = old.target;
       }
-      edited.clear();
-      return;
+      edited.delete(button);
     }
+    if (!home && !auto) return;
     for (const button of $w('Button')) {
-      if (button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
-      edited.set(button, {link: button.link, target: button.target});
-      button.link = carDetailingShop;
+      const destination = destinationFor(button);
+      if (!destination || button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
+      edited.set(button, {link: button.link, target: button.target, destination});
+      button.link = destination;
       button.target = '_self';
     }
   }
-  syncAutoBooking();
-  ptmdInventoryLocation.onChange(syncAutoBooking);
+  syncNativeBooking();
+  ptmdInventoryLocation.onChange(syncNativeBooking);
   // The same owner-hosted, summary-free Reviews feed applies to every known embed.
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
@@ -104,14 +112,34 @@ $w.onReady(() => {
       return true;
     }
   };
+  const welcomeBooking = {
+    ...routing,
+    navigate: target => {
+      if (!isWelcome()) return routing.navigate(target);
+      if (target.pageId !== 'lx5iw' || target.path !== '/book-online') return false;
+      ptmdInventoryLocation.to(generalShop);
+      return true;
+    }
+  };
+  const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const welcomeFrames = isWelcome() ? frames.filter(frame => frame.id === 'html24' &&
+    (frame.src === bookingBefore || frame.src === bookingRelease)) : [];
+  const welcomeFrame = welcomeFrames.length === 1 ? welcomeFrames[0] : null;
+  let welcomeFrameBound = false;
+  if (welcomeFrame) {
+    // The Editor model can still hold the old source; use the existing, live bridge on Welcome only.
+    const prior = welcomeFrame.src;
+    if (prior === bookingBefore) welcomeFrame.src = bookingRelease;
+    welcomeFrameBound = bindStandaloneBookingFrame(welcomeFrame, welcomeBooking);
+    if (!welcomeFrameBound) welcomeFrame.src = prior;
+  }
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
   }
   const galleryRelease = 'https://ptmd-ceramic-summary.smartforms-ptmd-frontend.pages.dev/ceramic-summary/gallery/';
   const galleryBefore = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_2bf06f7898f570e2bbc602d6140e73ee.html';
-  const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
-  const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const cmsCeramicId = 'c327237e-4347-447f-a783-35a95e0b705c';
   const cmsCeramicRoute = '/Services/ceramic-coating-summary';
   if (isCeramicSummary) {
@@ -148,7 +176,9 @@ $w.onReady(() => {
     if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
-      bindStandaloneBookingFrame(frame, routing);
+      if (frame !== welcomeFrame || !welcomeFrameBound) {
+        bindStandaloneBookingFrame(frame, frame.id === 'html24' ? welcomeBooking : routing);
+      }
     } else if (servicesRenderers.has(source.origin) &&
         (source.pathname === '/services/' || source.pathname === '/services') &&
         !source.username && !source.password && !source.hash) {
