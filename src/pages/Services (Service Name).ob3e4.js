@@ -346,3 +346,32 @@ $w.onReady(() => {
     refresh();
   });
 });
+
+
+/* PTMD_AUTO_SUMMARY_HERO_PRICE */
+// This native hero price describes the exact Urable Inside & Out category opened by Book Online.
+$w.onReady(() => {
+  if (wixWindowFrontend.viewMode !== 'Site') return;
+  const dataset = $w('#dynamicDataset');
+  const label = $w('#text61');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function' ||
+      typeof dataset.onCurrentIndexChanged !== 'function' || typeof label?.text !== 'string') return;
+  const route = '/Services/mobile-detailing-summary';
+  const displayPrice = 'Inside & out starting at $100 for sedans';
+  let prior;
+  function showAutoSummaryPrice() {
+    const item = dataset.getCurrentItem();
+    const isAutoSummary = item?._id === ptmdAutoGuideItems.get(route) && item['link-Services-serviceName'] === route;
+    if (!isAutoSummary) {
+      if (prior !== undefined && label.text === displayPrice) label.text = prior;
+      prior = undefined;
+      return;
+    }
+    if (prior === undefined) prior = label.text;
+    if (label.text !== displayPrice) label.text = displayPrice;
+  }
+  dataset.onReady(() => {
+    dataset.onCurrentIndexChanged(showAutoSummaryPrice);
+    showAutoSummaryPrice();
+  });
+});
