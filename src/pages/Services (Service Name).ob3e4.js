@@ -375,3 +375,43 @@ $w.onReady(() => {
     showAutoSummaryPrice();
   });
 });
+
+
+/* PTMD_SERVICE_HERO_PRICE_PLACEHOLDERS */
+// Replace only the bare native placeholder for these exact Wix CMS items.
+const ptmdUnfinishedHeroPrices = new Map([
+  ['/Services/camper-ceramic-coating', ['fd407579-06aa-4f20-90d0-e02563f9bf8d', 'By quote']],
+  ['/Services/truck-wash-detailing', ['72675c1e-3920-40a5-95c7-04d8d704da21', 'By quote']],
+  ['/Services/rv-detailing', ['7389573c-ccd0-4937-8cba-306244675ae1', 'By quote']],
+  ['/Services/fleet-detailing', ['00d23724-734e-4f3d-bdf7-79c4633a2f36', 'By quote']],
+  ['/Services/boat-detailing', ['ae9577bb-590c-4045-9e07-31f6a380c1bb', 'By quote']],
+  ['/Services/aircraft-detailing', ['110dc6b2-583a-4f43-a206-4a5e6057e50d', 'By quote']],
+  ['/Services/private-collection-detailing', ['0d0f809d-0d75-42b7-b4ef-26ffc91ce480', 'By quote']],
+  ['/Services/ceramic-coating-summary', ['c327237e-4347-447f-a783-35a95e0b705c', 'Exterior coating from $600']],
+  ['/Services/car-ceramic-coating', ['f7ca94f2-905f-4410-b6eb-e6ce42873260', 'Exterior coating from $600']]
+]);
+$w.onReady(() => {
+  if (wixWindowFrontend.viewMode !== 'Site') return;
+  const dataset = $w('#dynamicDataset');
+  const label = $w('#text61');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function' ||
+      typeof dataset.onCurrentIndexChanged !== 'function' || typeof label?.text !== 'string') return;
+  let applied;
+  function showConfirmedPrice() {
+    const item = dataset.getCurrentItem();
+    const route = item?.['link-Services-serviceName'];
+    const policy = ptmdUnfinishedHeroPrices.get(route);
+    const value = policy && policy[0] === item._id ? policy[1] : null;
+    if (applied && (applied.route !== route || applied.value !== value)) {
+      if (label.text === applied.value) label.text = applied.previous;
+      applied = undefined;
+    }
+    if (!value || applied || label.text.trim() !== 'Starting at') return;
+    applied = { route, value, previous: label.text };
+    label.text = value;
+  }
+  dataset.onReady(() => {
+    dataset.onCurrentIndexChanged(showConfirmedPrice);
+    showConfirmedPrice();
+  });
+});
