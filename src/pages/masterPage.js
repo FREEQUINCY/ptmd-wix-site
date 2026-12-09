@@ -45,7 +45,24 @@ $w.onReady(() => {
   const isServiceDetail = group === 'services' && itemPath.length === 1 && typeof itemPath[0] === 'string' && itemPath[0].length > 0;
   const isCeramicSummary = isServiceDetail && itemPath[0] === 'ceramic-coating-summary';
   const generalShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf';
-  const carDetailingShop = generalShop + '/fTB5iOUolqSqpD2L5gkD';
+  // A service's published route determines its own Prime Time booking category.
+  // Quote-only services deliberately have no entry.
+  const bookingCategories = new Map([
+    ['/services/mobile-detailing-summary', 'fTB5iOUolqSqpD2L5gkD'],
+    ['/services/car-detailing', 'fTB5iOUolqSqpD2L5gkD'],
+    ['/tesla-safe-signature-detail', 'Eyx8XVYozDZrG3ID2dEq'],
+    ['/ceramic-coating-nc', 'V0Yu9GWMMjEOXJGku6p8'],
+    ['/services/ceramic-coating-summary', 'V0Yu9GWMMjEOXJGku6p8'],
+    ['/vehiclemoldremoval', 'N9DEVBqg9IEOFWdfRw5R'],
+    ['/oil-change', 'jdYqQj1qerRsssXFinaJ']
+  ]);
+  const serviceBookingDestination = () => {
+    const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
+    const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
+    const route = '/' + (prefix ? [prefix, ...parts] : parts).join('/');
+    const category = bookingCategories.get(route);
+    return category ? generalShop + '/' + category : null;
+  };
   const isWelcome = () => {
     const page = ptmdServiceSite.currentPage;
     return page?.type === 'static' && page.name === 'Welcome' && page.isHomePage === true;
@@ -60,8 +77,8 @@ $w.onReady(() => {
   const edited = new Map();
   function syncNativeBooking() {
     const home = isWelcome();
-    const auto = isAutoDetailing();
-    const destinationFor = button => home && button.id === 'button192' ? generalShop : auto ? carDetailingShop : null;
+    const service = serviceBookingDestination();
+    const destinationFor = button => home && button.id === 'button192' ? generalShop : service;
     for (const [button, old] of edited) {
       if (destinationFor(button) === old.destination) continue;
       if (button.link === old.destination) {
@@ -70,7 +87,7 @@ $w.onReady(() => {
       }
       edited.delete(button);
     }
-    if (!home && !auto) return;
+    if (!home && !service) return;
     for (const button of $w('Button')) {
       const destination = destinationFor(button);
       if (!destination || button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
@@ -93,7 +110,7 @@ $w.onReady(() => {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
       if (pageId !== 'lx5iw' || path !== '/book-online') return false;
-      ptmdInventoryLocation.to(isAutoDetailing() ? carDetailingShop : path);
+      ptmdInventoryLocation.to(isAutoDetailing() ? serviceBookingDestination() : path);
       return true;
     },
     makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
@@ -112,12 +129,11 @@ $w.onReady(() => {
       return true;
     }
   };
-  const welcomeBooking = {
+  const pageBooking = {
     ...routing,
     navigate: target => {
-      if (!isWelcome()) return routing.navigate(target);
       if (target.pageId !== 'lx5iw' || target.path !== '/book-online') return false;
-      ptmdInventoryLocation.to(generalShop);
+      ptmdInventoryLocation.to(serviceBookingDestination() || (isWelcome() ? generalShop : target.path));
       return true;
     }
   };
@@ -132,8 +148,12 @@ $w.onReady(() => {
     // Keep the existing Call/Text widget and route the exact approved Book Online action in Wix.
     const prior = scopedBookingFrame.src;
     if (prior === bookingBefore) scopedBookingFrame.src = bookingRelease;
-    scopedBookingBound = bindStandaloneBookingFrame(scopedBookingFrame, scopedBookingSlot === 'html24' ? welcomeBooking : routing);
+    scopedBookingBound = bindStandaloneBookingFrame(scopedBookingFrame, pageBooking);
     if (!scopedBookingBound) scopedBookingFrame.src = prior;
+  }
+  if (mode === 'Preview' && serviceBookingDestination()) {
+    frames.filter(frame => frame.src === bookingRelease &&
+      (frame !== scopedBookingFrame || !scopedBookingBound)).forEach(frame => bindStandaloneBookingFrame(frame, pageBooking));
   }
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
@@ -156,7 +176,7 @@ $w.onReady(() => {
       if (beforeBooking.length === 1) {
         const booking = beforeBooking[0];
         booking.src = bookingRelease;
-        if (!bindStandaloneBookingFrame(booking, routing)) booking.src = bookingBefore;
+        if (!bindStandaloneBookingFrame(booking, pageBooking)) booking.src = bookingBefore;
       }
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
@@ -178,7 +198,7 @@ $w.onReady(() => {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
       if (frame !== scopedBookingFrame || !scopedBookingBound) {
-        bindStandaloneBookingFrame(frame, frame.id === 'html24' ? welcomeBooking : routing);
+        bindStandaloneBookingFrame(frame, pageBooking);
       }
     } else if (servicesRenderers.has(source.origin) &&
         (source.pathname === '/services/' || source.pathname === '/services') &&
