@@ -68,6 +68,9 @@ function internalPath(path, cms) {
 export async function resolveService(key, sources) {
   if (typeof key !== 'string' || !Object.hasOwn(targets, key)) return null;
   const target = targets[key];
+  // Booking is owned by the shared Urable destination in masterPage.js. The
+  // retired Wix Book Online page is not a dependency of this action.
+  if (key === 'book') return { path: target.expectedPath, pageId: target.pageId };
   if (target.kind === 'wix-page') {
     const pages = (await sources.getSiteStructure())?.pages;
     if (!Array.isArray(pages)) return null;
