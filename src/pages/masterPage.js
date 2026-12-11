@@ -91,10 +91,9 @@ $w.onReady(() => {
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
   const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const pageScrollReviews = 'https://ptmd-reviews-page-scroll.ryandennie.workers.dev/reviews-feed/';
   const frames = $w('HtmlComponent');
   frames.forEach(frame => {
-    if (frame.src === legacyReviews || frame.src === canonicalReviews) frame.src = pageScrollReviews;
+    if (frame.src === legacyReviews) frame.src = canonicalReviews;
   });
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
@@ -146,7 +145,7 @@ $w.onReady(() => {
       (frame !== scopedBookingFrame || !scopedBookingBound)).forEach(frame => bindStandaloneBookingFrame(frame, pageBooking));
   }
   if (mode === 'Preview' && !isServiceDetail) {
-    frames.filter(frame => frame.src === pageScrollReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
+    frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
   }
   const galleryRelease = 'https://ptmd-ceramic-summary.smartforms-ptmd-frontend.pages.dev/ceramic-summary/gallery/';
@@ -171,7 +170,7 @@ $w.onReady(() => {
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
   if (mode === 'Preview') {
-    frames.filter(frame => frame.src === pageScrollReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
+    frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
   }
   const servicesHost = 'https://ptmd-services-live.smartforms-ptmd-frontend.pages.dev';
@@ -184,7 +183,7 @@ $w.onReady(() => {
   frames.forEach(frame => {
     let source;
     try { source = new URL(frame.src); } catch (_) { return; }
-    if (source.href === pageScrollReviews) {
+    if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
       if (frame !== scopedBookingFrame || !scopedBookingBound) {
