@@ -8,6 +8,6 @@ This repository holds Velo code for the production Wix site `69a6da57-1739-477c-
 2. Inspect the change in Ryan's **currently open** Wix editor. Confirm the site ID, page, component, iframe URL, and current draft before previewing. Check the real desktop and mobile layouts and click the affected actions.
 3. Wait for Ryan's approval of that exact preview. Then publish from that same verified editor when a Wix publish is required, and read back the live page and action destinations.
 
-Do not open another editor session from a saved or historical site URL, restore an older site version, or use `wix dev` or Wix CLI publish as a release path. A Git push updates the connected code source; it is not evidence that the site design was published. Do not publish the Wix site while only an embed source update is requested.
+Another editor or local Wix editor may be used to practice design in an isolated draft. It is never the release editor or evidence of the current production draft. Do not restore an older site version or use `wix dev` or Wix CLI publish as a live release path. A Git push updates the connected code source; it is not evidence that the site design was published. Do not publish the Wix site while only an embed source update is requested.
 
 The project release contract is in `../AGENTS.md` and the current source coordinates are in `../continuity.json`.
