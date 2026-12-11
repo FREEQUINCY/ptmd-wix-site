@@ -123,7 +123,7 @@ $w.onReady(() => {
     // The Wix HTML wrapper does not forward postMessage from its nested iframe.
     // The service hero and shared footer have different source layouts.
     // Keep each layout while giving both a direct Urable link.
-    frame.src = isServiceDetail && frame.id === 'html27' ? bookingHeroRelease : bookingRelease;
+    frame.src = frame.id === 'html27' ? bookingHeroRelease : bookingRelease;
   });
   frames.filter(frame => frame.src === serviceHeroBooking)
     .forEach(frame => { frame.src = bookingHeroRelease; });
