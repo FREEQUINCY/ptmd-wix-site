@@ -90,10 +90,12 @@ $w.onReady(() => {
   // The same owner-hosted, summary-free Reviews feed applies to every known embed.
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const canonicalReviews = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const reviewBefore = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
+  const bookingActionHost = 'https://ptmd-booking-actions.ryandennie.workers.dev';
+  const canonicalReviews = bookingActionHost + '/reviews-feed/';
   const frames = $w('HtmlComponent');
   frames.forEach(frame => {
-    if (frame.src === legacyReviews) frame.src = canonicalReviews;
+    if (frame.src === legacyReviews || frame.src === reviewBefore) frame.src = canonicalReviews;
   });
   const routing = {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
@@ -126,19 +128,19 @@ $w.onReady(() => {
       return true;
     }
   };
-  const bookingRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const bookingRelease = bookingActionHost + '/booking-buttons/';
+  const bookingPreviousRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const scopedBookingSlot = isWelcome() ? 'html24' : isAutoDetailing() ? 'html27' : null;
   const scopedBookingFrames = scopedBookingSlot ? frames.filter(frame => frame.id === scopedBookingSlot &&
-    (frame.src === bookingBefore || frame.src === bookingRelease)) : [];
+    (frame.src === bookingBefore || frame.src === bookingPreviousRelease || frame.src === bookingRelease)) : [];
   const scopedBookingFrame = scopedBookingFrames.length === 1 ? scopedBookingFrames[0] : null;
   let scopedBookingBound = false;
   if (scopedBookingFrame) {
-    // Keep the existing Call/Text widget and route the exact approved Book Online action in Wix.
-    const prior = scopedBookingFrame.src;
-    if (prior === bookingBefore) scopedBookingFrame.src = bookingRelease;
-    scopedBookingBound = bindStandaloneBookingFrame(scopedBookingFrame, pageBooking);
-    if (!scopedBookingBound) scopedBookingFrame.src = prior;
+    // The Wix HTML wrapper does not forward postMessage from its nested iframe.
+    // This same-origin source adapter preserves Call/Text and uses a native link.
+    scopedBookingFrame.src = bookingRelease;
+    scopedBookingBound = true;
   }
   if (mode === 'Preview' && serviceBookingDestination()) {
     frames.filter(frame => frame.src === bookingRelease &&
@@ -161,11 +163,11 @@ $w.onReady(() => {
           ptmdInventoryLocation.path[0].toLowerCase() !== 'ceramic-coating-summary') return;
       const beforeGallery = frames.filter(frame => frame.id === 'html28' && frame.src === galleryBefore);
       if (beforeGallery.length === 1) beforeGallery[0].src = galleryRelease;
-      const beforeBooking = frames.filter(frame => frame.id === 'html27' && frame.src === bookingBefore);
+      const beforeBooking = frames.filter(frame => frame.id === 'html27' &&
+        (frame.src === bookingBefore || frame.src === bookingPreviousRelease));
       if (beforeBooking.length === 1) {
         const booking = beforeBooking[0];
         booking.src = bookingRelease;
-        if (!bindStandaloneBookingFrame(booking, pageBooking)) booking.src = bookingBefore;
       }
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
@@ -183,7 +185,7 @@ $w.onReady(() => {
   frames.forEach(frame => {
     let source;
     try { source = new URL(frame.src); } catch (_) { return; }
-    if (source.href === 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/') {
+    if (source.href === canonicalReviews) {
       bindWelcomeReviewsFrame(frame, routing);
     } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
       if (frame !== scopedBookingFrame || !scopedBookingBound) {
