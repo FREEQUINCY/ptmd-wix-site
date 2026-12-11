@@ -33,7 +33,7 @@ $w.onReady(() => {
 // Shared PTMD site-owned navigation. Narrow frame bindings, one native Wix navigator.
 import ptmdServiceSite from 'wix-site-frontend';
 import wixData from 'wix-data';
-import { bindMoldServicesFrame, bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
+import { bindMoldServicesFrame, bindServiceFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
 import { bookingShop, bookingDestination } from 'public/ptmd-booking-destination.js';
 
 $w.onReady(() => {
@@ -56,12 +56,6 @@ $w.onReady(() => {
   const isWelcome = () => {
     const page = ptmdServiceSite.currentPage;
     return page?.type === 'static' && page.name === 'Welcome' && page.isHomePage === true;
-  };
-  const isAutoDetailing = () => {
-    const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
-    const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
-    return prefix === 'services' && parts.length === 1 &&
-      (parts[0] === 'mobile-detailing-summary' || parts[0] === 'car-detailing');
   };
   const oldBookingLinks = new Set(['/book-online', 'https://www.primetimemobiledetail.com/book-online']);
   const edited = new Map();
@@ -120,32 +114,16 @@ $w.onReady(() => {
       return true;
     }
   };
-  const pageBooking = {
-    ...routing,
-    navigate: target => {
-      if (target.pageId !== 'lx5iw' || target.path !== '/book-online') return false;
-      ptmdInventoryLocation.to(serviceBookingDestination() || generalShop);
-      return true;
-    }
-  };
   const bookingRelease = bookingActionHost + '/booking-buttons/';
   const bookingPreviousRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
-  const scopedBookingSlot = isWelcome() ? 'html24' : isAutoDetailing() ? 'html27' : null;
-  const scopedBookingFrames = scopedBookingSlot ? frames.filter(frame => frame.id === scopedBookingSlot &&
-    (frame.src === bookingBefore || frame.src === bookingPreviousRelease || frame.src === bookingRelease)) : [];
-  const scopedBookingFrame = scopedBookingFrames.length === 1 ? scopedBookingFrames[0] : null;
-  let scopedBookingBound = false;
-  if (scopedBookingFrame) {
+  const oldBookingFrames = frames.filter(frame =>
+    frame.src === bookingBefore || frame.src === bookingPreviousRelease);
+  oldBookingFrames.forEach(frame => {
     // The Wix HTML wrapper does not forward postMessage from its nested iframe.
-    // This same-origin source adapter preserves Call/Text and uses a native link.
-    scopedBookingFrame.src = bookingRelease;
-    scopedBookingBound = true;
-  }
-  if (mode === 'Preview' && serviceBookingDestination()) {
-    frames.filter(frame => frame.src === bookingRelease &&
-      (frame !== scopedBookingFrame || !scopedBookingBound)).forEach(frame => bindStandaloneBookingFrame(frame, pageBooking));
-  }
+    // This source adapter preserves Call/Text and uses a direct Urable link.
+    frame.src = bookingRelease;
+  });
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
@@ -163,12 +141,6 @@ $w.onReady(() => {
           ptmdInventoryLocation.path[0].toLowerCase() !== 'ceramic-coating-summary') return;
       const beforeGallery = frames.filter(frame => frame.id === 'html28' && frame.src === galleryBefore);
       if (beforeGallery.length === 1) beforeGallery[0].src = galleryRelease;
-      const beforeBooking = frames.filter(frame => frame.id === 'html27' &&
-        (frame.src === bookingBefore || frame.src === bookingPreviousRelease));
-      if (beforeBooking.length === 1) {
-        const booking = beforeBooking[0];
-        booking.src = bookingRelease;
-      }
     }).catch(() => { /* Preserve current embeds if the live source cannot be verified. */ });
   }
   if (mode === 'Preview') {
@@ -187,10 +159,6 @@ $w.onReady(() => {
     try { source = new URL(frame.src); } catch (_) { return; }
     if (source.href === canonicalReviews) {
       bindWelcomeReviewsFrame(frame, routing);
-    } else if (source.href === 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/') {
-      if (frame !== scopedBookingFrame || !scopedBookingBound) {
-        bindStandaloneBookingFrame(frame, pageBooking);
-      }
     } else if (servicesRenderers.has(source.origin) &&
         (source.pathname === '/services/' || source.pathname === '/services') &&
         !source.username && !source.password && !source.hash) {
