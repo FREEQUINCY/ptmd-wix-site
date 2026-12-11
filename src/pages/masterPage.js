@@ -115,8 +115,10 @@ $w.onReady(() => {
     }
   };
   const bookingRelease = bookingActionHost + '/booking-buttons/';
+  const heroBookingRelease = bookingActionHost + '/hero-booking-buttons/';
   const bookingPreviousRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
+  const serviceHeroBooking = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const oldBookingFrames = frames.filter(frame =>
     frame.src === bookingBefore || frame.src === bookingPreviousRelease);
   oldBookingFrames.forEach(frame => {
@@ -124,6 +126,8 @@ $w.onReady(() => {
     // This source adapter preserves Call/Text and uses a direct Urable link.
     frame.src = bookingRelease;
   });
+  frames.filter(frame => frame.src === serviceHeroBooking)
+    .forEach(frame => { frame.src = heroBookingRelease; });
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
