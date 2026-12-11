@@ -34,7 +34,10 @@ export function servicesFrameOrigin(src) {
     new Set(['/shared/', '/main/', '/ceramic/', '/ppf/'])) || frameOrigin(src, childHosts, servicePaths);
 }
 
-const welcomeReviewsHosts = new Set(['ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev']);
+const welcomeReviewsHosts = new Set([
+  'ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev',
+  'ptmd-reviews-page-scroll.ryandennie.workers.dev'
+]);
 const reviewsPaths = new Set(['/reviews-feed/', '/reviews-feed']);
 
 export function bindWelcomeReviewsFrame(frame, { sources, navigate, makeNonce }) {
@@ -68,6 +71,12 @@ function internalPath(path, cms) {
 export async function resolveService(key, sources) {
   if (typeof key !== 'string' || !Object.hasOwn(targets, key)) return null;
   const target = targets[key];
+  // Booking widgets navigate to the shared Urable destination, not the Wix
+  // Book Online page. Wix Preview does not reliably expose that page in
+  // getSiteStructure(), so its presence must not disable checkout.
+  if (key === 'book' && target.kind === 'wix-page') {
+    return { path: target.expectedPath, pageId: target.pageId };
+  }
   if (target.kind === 'wix-page') {
     const pages = (await sources.getSiteStructure())?.pages;
     if (!Array.isArray(pages)) return null;
