@@ -18,6 +18,7 @@ $w.onReady(function () {
 import wixLocationFrontend from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
 import { fetch as ptmdFetch } from 'wix-fetch';
+import { bookingHeroRelease } from 'public/ptmd-booking-destination.js';
 const ptmdQuoteRoutes = Object.freeze({
   'camper-ceramic-coating': ['/ceramic-coating-packages', 'Call for a camper coating quote'],
   'fleet-detailing': ['/vehicle-type', 'Call for a fleet quote']
@@ -127,7 +128,7 @@ $w.onReady(() => {
     return;
   }
   const booking = $w('#html27');
-  const bookingUrl = ptmdLearnMoreHost + '/booking-buttons/';
+  const bookingUrl = bookingHeroRelease;
   if (typeof booking?.onMessage === 'function' && booking.src !== bookingUrl) booking.src = bookingUrl;
   const priceText = $w('#text61');
   const compact = value => typeof value === 'string' && value.trim().length > 0 && value.length < 140;

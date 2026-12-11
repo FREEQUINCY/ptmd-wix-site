@@ -34,7 +34,7 @@ $w.onReady(() => {
 import ptmdServiceSite from 'wix-site-frontend';
 import wixData from 'wix-data';
 import { bindMoldServicesFrame, bindServiceFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
-import { bookingShop, bookingDestination } from 'public/ptmd-booking-destination.js';
+import { bookingShop, bookingDestination, bookingActionHost, bookingHeroRelease } from 'public/ptmd-booking-destination.js';
 
 $w.onReady(() => {
   if (ptmdInventoryWindow.rendering.env !== 'browser') return;
@@ -85,7 +85,6 @@ $w.onReady(() => {
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
   const reviewBefore = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const bookingActionHost = 'https://ptmd-booking-actions.ryandennie.workers.dev';
   const canonicalReviews = bookingActionHost + '/reviews-feed/';
   const frames = $w('HtmlComponent');
   frames.forEach(frame => {
@@ -115,7 +114,6 @@ $w.onReady(() => {
     }
   };
   const bookingRelease = bookingActionHost + '/booking-buttons/';
-  const heroBookingRelease = bookingActionHost + '/hero-booking-buttons/';
   const bookingPreviousRelease = 'https://ptmd-native-nav-book-qa.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const bookingBefore = 'https://smartforms-ptmd-frontend.pages.dev/booking-buttons/';
   const serviceHeroBooking = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/booking-buttons/';
@@ -127,7 +125,7 @@ $w.onReady(() => {
     frame.src = bookingRelease;
   });
   frames.filter(frame => frame.src === serviceHeroBooking)
-    .forEach(frame => { frame.src = heroBookingRelease; });
+    .forEach(frame => { frame.src = bookingHeroRelease; });
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;

@@ -1,6 +1,8 @@
 // One Wix-owned destination for bookable services. Keep the public /book-online
 // page as a stable entry point for older links and external embeds.
 export const bookingShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf';
+export const bookingActionHost = 'https://ptmd-booking-actions.ryandennie.workers.dev';
+export const bookingHeroRelease = bookingActionHost + '/hero-booking-buttons/';
 
 const categories = Object.freeze({
   '/services/mobile-detailing-summary': 'fTB5iOUolqSqpD2L5gkD',
