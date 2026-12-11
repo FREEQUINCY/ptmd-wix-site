@@ -1,6 +1,5 @@
-// For full API documentation, including code examples, visit http://wix.to/94BuAAs
+import wixLocation from 'wix-location-frontend';
+import { bookingShop } from 'public/ptmd-booking-destination.js';
 
-$w.onReady(function () {
-	//TODO: write your page related code here...
-
-});
+// Existing links across the site and in older embeds still land here.
+$w.onReady(() => wixLocation.to(bookingShop));

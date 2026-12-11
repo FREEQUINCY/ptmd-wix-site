@@ -34,6 +34,7 @@ $w.onReady(() => {
 import ptmdServiceSite from 'wix-site-frontend';
 import wixData from 'wix-data';
 import { bindMoldServicesFrame, bindServiceFrame, bindStandaloneBookingFrame, bindWelcomeReviewsFrame } from 'public/ptmd-service-nav.js';
+import { bookingShop, bookingDestination } from 'public/ptmd-booking-destination.js';
 
 $w.onReady(() => {
   if (ptmdInventoryWindow.rendering.env !== 'browser') return;
@@ -44,24 +45,13 @@ $w.onReady(() => {
   const group = String(ptmdInventoryLocation.prefix || '').toLowerCase();
   const isServiceDetail = group === 'services' && itemPath.length === 1 && typeof itemPath[0] === 'string' && itemPath[0].length > 0;
   const isCeramicSummary = isServiceDetail && itemPath[0] === 'ceramic-coating-summary';
-  const generalShop = 'https://app.urable.com/virtual-shop/xITi5fJimggACyIaTWXf';
-  // A service's published route determines its own Prime Time booking category.
-  // Quote-only services deliberately have no entry.
-  const bookingCategories = new Map([
-    ['/services/mobile-detailing-summary', 'fTB5iOUolqSqpD2L5gkD'],
-    ['/services/car-detailing', 'fTB5iOUolqSqpD2L5gkD'],
-    ['/tesla-safe-signature-detail', 'Eyx8XVYozDZrG3ID2dEq'],
-    ['/ceramic-coating-nc', 'V0Yu9GWMMjEOXJGku6p8'],
-    ['/services/ceramic-coating-summary', 'V0Yu9GWMMjEOXJGku6p8'],
-    ['/vehiclemoldremoval', 'N9DEVBqg9IEOFWdfRw5R'],
-    ['/oil-change', 'jdYqQj1qerRsssXFinaJ']
-  ]);
+  const generalShop = bookingShop;
   const serviceBookingDestination = () => {
     const prefix = String(ptmdInventoryLocation.prefix || '').toLowerCase();
     const parts = ptmdInventoryLocation.path.map(part => part.toLowerCase());
     const route = '/' + (prefix ? [prefix, ...parts] : parts).join('/');
-    const category = bookingCategories.get(route);
-    return category ? generalShop + '/' + category : null;
+    const destination = bookingDestination(route);
+    return destination === generalShop ? null : destination;
   };
   const isWelcome = () => {
     const page = ptmdServiceSite.currentPage;
@@ -78,7 +68,7 @@ $w.onReady(() => {
   function syncNativeBooking() {
     const home = isWelcome();
     const service = serviceBookingDestination();
-    const destinationFor = button => home && button.id === 'button192' ? generalShop : service;
+    const destinationFor = button => home && button.id === 'button192' ? generalShop : (service || generalShop);
     for (const [button, old] of edited) {
       if (destinationFor(button) === old.destination) continue;
       if (button.link === old.destination) {
@@ -87,7 +77,6 @@ $w.onReady(() => {
       }
       edited.delete(button);
     }
-    if (!home && !service) return;
     for (const button of $w('Button')) {
       const destination = destinationFor(button);
       if (!destination || button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
@@ -110,7 +99,7 @@ $w.onReady(() => {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
       if (pageId !== 'lx5iw' || path !== '/book-online') return false;
-      ptmdInventoryLocation.to(isAutoDetailing() ? serviceBookingDestination() : path);
+      ptmdInventoryLocation.to(serviceBookingDestination() || generalShop);
       return true;
     },
     makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
@@ -133,7 +122,7 @@ $w.onReady(() => {
     ...routing,
     navigate: target => {
       if (target.pageId !== 'lx5iw' || target.path !== '/book-online') return false;
-      ptmdInventoryLocation.to(serviceBookingDestination() || (isWelcome() ? generalShop : target.path));
+      ptmdInventoryLocation.to(serviceBookingDestination() || generalShop);
       return true;
     }
   };
