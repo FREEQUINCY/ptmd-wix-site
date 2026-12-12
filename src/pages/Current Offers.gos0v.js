@@ -40,8 +40,11 @@ $w.onReady(async () => {
       byKey.set(row.legacyItemKey, row.destinationUrl);
     }
     let matched = 0;
+    const observed = [];
     repeater.forEachItem(($item, itemData) => {
-      const destination = byKey.get(repeaterKey(itemData));
+      const key = repeaterKey(itemData);
+      observed.push(key);
+      const destination = byKey.get(key);
       if (!destination) return;
       const button = $item('#button1');
       if (!button || typeof button.link !== 'string') return;
@@ -49,7 +52,7 @@ $w.onReady(async () => {
       button.target = '_self';
       matched += 1;
     });
-    console.info('[PTMD deals source]', JSON.stringify({collection, records: items.length, matched}));
+    console.info('[PTMD deals source]', JSON.stringify({collection, records: items.length, matched, observed}));
   } catch (error) {
     // Keep Wix's configured buttons functional if the collection cannot be read.
     console.warn('[PTMD deals source] CMS read failed', String(error));
