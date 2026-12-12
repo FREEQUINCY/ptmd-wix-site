@@ -20,6 +20,7 @@ function safeDestination(url) {
 
 function repeaterKey(itemData) {
   const raw = typeof itemData?._id === 'string' ? itemData._id : '';
+  if (raw.startsWith('item-')) return raw.slice(5);
   return raw.startsWith('item') ? raw.slice(4) : raw;
 }
 
@@ -40,10 +41,8 @@ $w.onReady(async () => {
       byKey.set(row.legacyItemKey, row.destinationUrl);
     }
     let matched = 0;
-    const observed = [];
     repeater.forEachItem(($item, itemData) => {
       const key = repeaterKey(itemData);
-      observed.push(key);
       const destination = byKey.get(key);
       if (!destination) return;
       const button = $item('#button1');
@@ -52,7 +51,7 @@ $w.onReady(async () => {
       button.target = '_self';
       matched += 1;
     });
-    console.info('[PTMD deals source]', JSON.stringify({collection, records: items.length, matched, observed}));
+    console.info('[PTMD deals source]', JSON.stringify({collection, records: items.length, matched}));
   } catch (error) {
     // Keep Wix's configured buttons functional if the collection cannot be read.
     console.warn('[PTMD deals source] CMS read failed', String(error));
