@@ -1,6 +1,12 @@
-// For full API documentation, including code examples, visit http://wix.to/94BuAAs
+import { bookingShop } from 'public/ptmd-booking-destination';
+
+const bookingButtons = ['#button39', '#button77', '#button80'];
 
 $w.onReady(function () {
-	//TODO: write your page related code here...
-
+  bookingButtons.forEach((selector) => {
+    const button = $w(selector);
+    button.label = 'Book Online';
+    button.link = bookingShop;
+    button.target = '_blank';
+  });
 });
