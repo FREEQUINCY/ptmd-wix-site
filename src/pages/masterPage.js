@@ -127,6 +127,11 @@ $w.onReady(() => {
   });
   frames.filter(frame => frame.src === serviceHeroBooking)
     .forEach(frame => { frame.src = bookingHeroRelease; });
+  // The published service embeds already use the shared renderer URL. Bind
+  // those frames directly; the legacy migration below only sees old URLs.
+  const servicesHost = 'https://ptmd-services-live.smartforms-ptmd-frontend.pages.dev';
+  frames.filter(frame => frame.src.startsWith(servicesHost + '/'))
+    .forEach(frame => { bindServiceFrame(frame, servicesRouting); });
   if (mode === 'Preview' && !isServiceDetail) {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
@@ -150,7 +155,6 @@ $w.onReady(() => {
     frames.filter(frame => frame.src === canonicalReviews).forEach(frame => bindWelcomeReviewsFrame(frame, routing));
     return;
   }
-  const servicesHost = 'https://ptmd-services-live.smartforms-ptmd-frontend.pages.dev';
   const servicesRenderers = new Map([
     ['https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev','shared'],
     ['https://smartforms-ptmd-frontend.pages.dev','main'],
