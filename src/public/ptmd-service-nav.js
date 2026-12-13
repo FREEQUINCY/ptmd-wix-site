@@ -72,18 +72,11 @@ export async function resolveService(key, sources) {
   // retired Wix Book Online page is not a dependency of this action.
   if (key === 'book') return { path: target.expectedPath, pageId: target.pageId };
   if (target.kind === 'wix-page') {
-    const pages = (await sources.getSiteStructure())?.pages;
-    if (!Array.isArray(pages)) return null;
-    // The documented schema exposes name, type, and url, not id.
-    // Wix display names can change without changing the published route.
-    // The exact canonical URL is the destination identity.
-    const candidates = pages.filter(p => p.type === 'static' &&
-      internalPath(p.url, false) === target.expectedPath);
-    if (candidates.length !== 1) return null;
-    const page = candidates[0];
-    if ((page.id && page.id !== target.pageId) || (page.pageId && page.pageId !== target.pageId)) return null;
-    const path = internalPath(page.url, false);
-    return path === target.expectedPath ? { path, pageId: target.pageId } : null;
+    // These are exact, owner-maintained same-site routes. Wix's frontend site
+    // structure omits some static pages, although their published URLs work.
+    // Keep the path allowlisted and validate it before native navigation.
+    const path = internalPath(target.expectedPath, false);
+    return path ? { path, pageId: target.pageId } : null;
   }
   if (target.kind === 'cms-route') {
     // Both observed native option records are keyed to the same live canonical route.
