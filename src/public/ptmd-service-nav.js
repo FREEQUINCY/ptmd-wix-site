@@ -75,7 +75,10 @@ export async function resolveService(key, sources) {
     const pages = (await sources.getSiteStructure())?.pages;
     if (!Array.isArray(pages)) return null;
     // The documented schema exposes name, type, and url, not id.
-    const candidates = pages.filter(p => p.name === target.title && p.type === 'static');
+    // Wix display names can change without changing the published route.
+    // The exact canonical URL is the destination identity.
+    const candidates = pages.filter(p => p.type === 'static' &&
+      internalPath(p.url, false) === target.expectedPath);
     if (candidates.length !== 1) return null;
     const page = candidates[0];
     if ((page.id && page.id !== target.pageId) || (page.pageId && page.pageId !== target.pageId)) return null;
