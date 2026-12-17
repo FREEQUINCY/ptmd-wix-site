@@ -78,7 +78,7 @@ const ptmdLearnMoreKeys = new Set([
   'boat-detailing', 'aircraft-detailing', 'private-collection-detailing'
 ]);
 const ptmdDefaultHeroPrices = Object.freeze({
-  "car-detailing": "Starting at $80 for sedans · Exterior wash · Light Wash",
+  "car-detailing": "Starting at $100 for sedans · Inside & out · Light Detail",
   "camper-ceramic-coating": "Request a quote",
   "car-ceramic-coating": "Starting at $600 · Silver exterior coating",
   "boat-ceramic-coating": "Request a quote",
@@ -86,7 +86,7 @@ const ptmdDefaultHeroPrices = Object.freeze({
   "rv-detailing": "Starting at $8/ft · RV exterior wash",
   "ceramic-coating-summary": "Starting at $600 · Automotive ceramic coating",
   "fleet-detailing": "Request a quote",
-  "mobile-detailing-summary": "Starting at $80 for sedans · Exterior wash · Light Wash",
+  "mobile-detailing-summary": "Starting at $100 for sedans · Inside & out · Light Detail",
   "boat-detailing": "Starting at $12/ft · Boat exterior wash",
   "aircraft-detailing": "Request a quote",
   "private-collection-detailing": "Request a quote"
@@ -104,7 +104,7 @@ function ptmdLocationLabel(context) {
   const value = context?.location;
   if (context?.schema !== 'ptmd.hero-context.v1' || typeof value !== 'string' || value.length > 110) return ptmdDefaultLocation;
   const [city, state, country, ...rest] = value.split(', ');
-  const regions = new Set(['North Carolina', 'South Carolina', 'Virginia']);
+  const regions = new Set(['North Carolina']); // Canonical area is 20 NC cities; SC/VA labels fall back to Raleigh, NC.
   if (!city?.trim() || city.includes(',') || [...city].some(c => c.charCodeAt(0) < 32)
       || !regions.has(state) || country !== 'USA' || rest.length) return ptmdDefaultLocation;
   return value;
@@ -293,8 +293,8 @@ $w.onReady(() => {
 });
 
 // Photo/video gallery replaces only the former visual benefits in the CMS template.
-// Hide only Auto Detailing until replacement images are approved.
-const ptmdWorkGalleryPaused = new Set(['car-detailing', 'mobile-detailing-summary']);
+// Work gallery approved for all listed services including Auto Detailing.
+const ptmdWorkGalleryPaused = new Set([]);
 const ptmdWorkGalleryServices = new Set([
   'car-detailing', 'mobile-detailing-summary', 'boat-detailing', 'rv-detailing',
   'camper-ceramic-coating', 'car-ceramic-coating',
@@ -414,5 +414,56 @@ $w.onReady(() => {
   dataset.onReady(() => {
     dataset.onCurrentIndexChanged(showConfirmedPrice);
     showConfirmedPrice();
+  });
+});
+
+/* PTMD_VEHICLE_FIRST_DYNAMIC_PRESELECT */
+// Mirror Learn More builder: CMS item slug -> embed src query, one template.
+// Finds the vehicle-first HtmlComponent by its src path (no slot ID, no
+// per-page paste) and pushes that page's selection into it.
+const ptmdVehicleFirstQueries = Object.freeze({
+  'aircraft-detailing': 'vehicle=aircraft',
+  'boat-detailing': 'vehicle=boat',
+  'rv-detailing': 'vehicle=rv',
+  'fleet-detailing': 'vehicle=fleet',
+  'truck-wash-detailing': 'vehicle=semi-truck',
+  'private-collection-detailing': 'vehicle=exotic',
+  'car-detailing': 'vehicle=suv&service=full',
+  'mobile-detailing-summary': 'vehicle=suv&service=full',
+  'car-ceramic-coating': 'specialty=ceramic',
+  'ceramic-coating-summary': 'specialty=ceramic',
+  'boat-ceramic-coating': 'specialty=boat-ceramic',
+  'camper-ceramic-coating': 'specialty=rv-ceramic'
+});
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  const frames = $w('HtmlComponent').filter(frame => {
+    try { return /\/vehicle-first\/?$/.test(new URL(frame.src).pathname); }
+    catch (_) { return false; }
+  });
+  if (!frames.length) return;
+  function refresh() {
+    const row = dataset.getCurrentItem();
+    const rowPath = row?.['link-Services-serviceName'];
+    const prefix = '/Services/';
+    const slug = row?._id && typeof rowPath === 'string' && rowPath.startsWith(prefix)
+      ? rowPath.slice(prefix.length).toLowerCase() : '';
+    const parts = wixLocationFrontend.path;
+    const sitePath = Array.isArray(parts)
+      ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix, ...parts] : parts).join('/') : '';
+    if (!slug || (mode === 'Site' && sitePath.toLowerCase() !== rowPath.toLowerCase())) return;
+    const query = ptmdVehicleFirstQueries[slug] || ('page=' + encodeURIComponent(slug));
+    for (const frame of frames) {
+      const url = new URL(frame.src);
+      const next = url.origin + url.pathname.replace(/\/?$/, '/') + '?' + query;
+      if (frame.src !== next) frame.src = next;
+    }
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    refresh();
   });
 });
