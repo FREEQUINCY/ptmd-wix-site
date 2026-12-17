@@ -472,6 +472,16 @@ $w.onReady(() => {
       }
     }
     for (const slot of rest) if (!slot.collapsed) slot.collapse();
+    // Visible hero may be nested Code embed (filesusr outer, gallery
+    // inner): postMessage aircraft service into it, never leave car.
+    const sendHero = () => {
+      for (const frame of $w('HtmlComponent')) {
+        try { frame.postMessage({ type: 'ptmd.gallery.service.v1', service: 'aircraft-detailing' }); } catch (_) {}
+      }
+    };
+    sendHero();
+    setTimeout(sendHero, 300);
+    setTimeout(sendHero, 1000);
   }
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
