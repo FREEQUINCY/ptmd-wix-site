@@ -453,12 +453,23 @@ $w.onReady(() => {
     }
     if (hero.src !== url) hero.src = url;
     if (hero.collapsed) hero.expand();
+    if (typeof hero.show === 'function') hero.show();
+    if (!(Number(hero.height) >= 300)) {
+      try { hero.height = 520; } catch (_) {}
+    }
     // Editor hero may be a second gallery embed still pointing at car:
     // point every non-slot gallery embed at aircraft, never leave car hero.
     for (const frame of $w('HtmlComponent')) {
       if (frame === hero || rest.includes(frame)) continue;
       const src = typeof frame.src === 'string' ? frame.src : '';
-      if (src.includes('/gallery/') && src !== url) frame.src = url;
+      if (src.includes('/gallery/')) {
+        if (src !== url) frame.src = url;
+        if (frame.collapsed && typeof frame.expand === 'function') frame.expand();
+        if (typeof frame.show === 'function') frame.show();
+        if (!(Number(frame.height) >= 300)) {
+          try { frame.height = 520; } catch (_) {}
+        }
+      }
     }
     for (const slot of rest) if (!slot.collapsed) slot.collapse();
   }

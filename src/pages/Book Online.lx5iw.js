@@ -22,16 +22,25 @@ $w.onReady(() => {
   // vehicle-first, so fall back to this page's only HtmlComponent.
   const frames = bySrc.length ? bySrc : [$w("#html6")].filter(Boolean);
   const next = selector + ([...params.keys()].length ? '?' + params.toString() : '');
+  // Duplicate visible embed carries the editor height; preselected
+  // embed may be collapsed/blank (height 0). Transfer height first.
+  const duplicates = all.filter(frame => {
+    if (frames.includes(frame)) return false;
+    const src = typeof frame.src === 'string' ? frame.src : '';
+    return /vehicle-first|filesusr|ptmd-service-grid-review/.test(src);
+  });
+  const visibleHeight = Math.max(0, ...duplicates.map(f => Number(f.height) || 0));
   for (const frame of frames) {
     if (frame.src !== next) frame.src = next;
     if (frame.collapsed && typeof frame.expand === 'function') frame.expand();
+    if (typeof frame.show === 'function') frame.show();
+    const target = visibleHeight >= 400 ? visibleHeight : 900;
+    if (!(Number(frame.height) >= 400)) {
+      try { frame.height = target; } catch (_) {}
+    }
   }
-  // Collapse the duplicate selector embed (Code/filesusr copy showing
-  // the bare query) so only the preselected #html6 selector is visible.
-  for (const frame of all) {
-    if (frames.includes(frame)) continue;
-    const src = typeof frame.src === 'string' ? frame.src : '';
-    if (!/vehicle-first|filesusr|ptmd-service-grid-review/.test(src)) continue;
+  // Collapse duplicate only after preselected embed has real height.
+  for (const frame of duplicates) {
     if (!frame.collapsed && typeof frame.collapse === 'function') frame.collapse();
   }
 });
