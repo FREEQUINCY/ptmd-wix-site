@@ -24,5 +24,14 @@ $w.onReady(() => {
   const next = selector + ([...params.keys()].length ? '?' + params.toString() : '');
   for (const frame of frames) {
     if (frame.src !== next) frame.src = next;
+    if (frame.collapsed && typeof frame.expand === 'function') frame.expand();
+  }
+  // Collapse the duplicate selector embed (Code/filesusr copy showing
+  // the bare query) so only the preselected #html6 selector is visible.
+  for (const frame of all) {
+    if (frames.includes(frame)) continue;
+    const src = typeof frame.src === 'string' ? frame.src : '';
+    if (!/vehicle-first|filesusr|ptmd-service-grid-review/.test(src)) continue;
+    if (!frame.collapsed && typeof frame.collapse === 'function') frame.collapse();
   }
 });

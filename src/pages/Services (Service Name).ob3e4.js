@@ -453,11 +453,21 @@ $w.onReady(() => {
     }
     if (hero.src !== url) hero.src = url;
     if (hero.collapsed) hero.expand();
+    // Editor hero may be a second gallery embed still pointing at car:
+    // point every non-slot gallery embed at aircraft, never leave car hero.
+    for (const frame of $w('HtmlComponent')) {
+      if (frame === hero || rest.includes(frame)) continue;
+      const src = typeof frame.src === 'string' ? frame.src : '';
+      if (src.includes('/gallery/') && src !== url) frame.src = url;
+    }
     for (const slot of rest) if (!slot.collapsed) slot.collapse();
   }
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
     refresh();
+    // Dataset item can settle after readiness; re-check so car hero never sticks.
+    setTimeout(refresh, 300);
+    setTimeout(refresh, 1000);
   });
 });
 
