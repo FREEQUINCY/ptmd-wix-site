@@ -6,7 +6,7 @@ import wixLocationFrontend from 'wix-location-frontend';
 
 $w.onReady(() => {
   const query = wixLocationFrontend.query || {};
-  const allowed = ['vehicle', 'service', 'specialty', 'page', 'step'];
+  const allowed = ['vehicle', 'service', 'specialty', 'page', 'step', 'category'];
   const params = new URLSearchParams();
   for (const key of allowed) {
     const value = query[key];
@@ -20,7 +20,7 @@ $w.onReady(() => {
   });
   // Actual embed element: a Code embed reports a filesusr src, not
   // vehicle-first, so fall back to this page's only HtmlComponent.
-  const frames = bySrc.length ? bySrc : (all.length === 1 ? all : []);
+  const frames = bySrc.length ? bySrc : [$w("#html6")].filter(Boolean);
   const next = selector + ([...params.keys()].length ? '?' + params.toString() : '');
   for (const frame of frames) {
     if (frame.src !== next) frame.src = next;

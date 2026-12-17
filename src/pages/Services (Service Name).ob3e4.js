@@ -472,12 +472,15 @@ const ptmdVehicleFirstQueries = Object.freeze({
   'fleet-detailing': 'vehicle=fleet',
   'truck-wash-detailing': 'vehicle=semi-truck',
   'private-collection-detailing': 'vehicle=exotic',
-  'car-detailing': 'vehicle=suv&service=full',
-  'mobile-detailing-summary': 'vehicle=suv&service=full',
+  'car-detailing': 'category=auto',
+  'mobile-detailing-summary': 'category=auto',
   'car-ceramic-coating': 'specialty=ceramic',
   'ceramic-coating-summary': 'specialty=ceramic',
   'boat-ceramic-coating': 'specialty=boat-ceramic',
-  'camper-ceramic-coating': 'specialty=rv-ceramic'
+  'camper-ceramic-coating': 'specialty=rv-ceramic',
+  'tesla-safe-signature-detail': 'category=tesla',
+  'paintprotectionfilm': 'specialty=ppf',
+  'vehiclemoldremoval': 'specialty=mold'
 });
 $w.onReady(() => {
   const mode = wixWindowFrontend.viewMode;
