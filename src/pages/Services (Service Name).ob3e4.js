@@ -417,6 +417,50 @@ $w.onReady(() => {
   });
 });
 
+/* PTMD_AIRCRAFT_HERO_GALLERY */
+// Aircraft record is hero-only: hero slot #html28 gets the aircraft gallery,
+// benefits/pricing/faq slots collapse (no aircraft data, work-gallery blank).
+// Snapshot/restore so the shared template returns for every other service.
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  const hero = $w(ptmdLearnMoreSlots.gallery);
+  const rest = [ptmdLearnMoreSlots.benefits, ptmdLearnMoreSlots.pricing, ptmdLearnMoreSlots.faq]
+    .map(id => $w(id));
+  if (typeof hero?.onMessage !== 'function' ||
+      rest.some(slot => typeof slot?.collapse !== 'function' || typeof slot?.expand !== 'function')) return;
+  const url = ptmdLearnMoreHost + '/gallery/?service=aircraft-detailing';
+  let snapshot;
+  function refresh() {
+    const item = dataset.getCurrentItem();
+    const isAircraft = item?._id === '110dc6b2-583a-4f43-a206-4a5e6057e50d' &&
+      item['link-Services-serviceName'] === '/Services/aircraft-detailing';
+    if (!isAircraft) {
+      if (!snapshot) return;
+      if (hero.src === url) hero.src = snapshot.heroSrc;
+      if (hero.collapsed && !snapshot.heroCollapsed) hero.expand();
+      rest.forEach((slot, i) => {
+        if (!snapshot.collapsed[i] && slot.collapsed) slot.expand();
+      });
+      snapshot = undefined;
+      return;
+    }
+    if (!snapshot) {
+      snapshot = { heroSrc: hero.src, heroCollapsed: !!hero.collapsed,
+        collapsed: rest.map(slot => !!slot.collapsed) };
+    }
+    if (hero.src !== url) hero.src = url;
+    if (hero.collapsed) hero.expand();
+    for (const slot of rest) if (!slot.collapsed) slot.collapse();
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    refresh();
+  });
+});
+
 /* PTMD_VEHICLE_FIRST_DYNAMIC_PRESELECT */
 // Mirror Learn More builder: CMS item slug -> embed src query, one template.
 // Finds the vehicle-first HtmlComponent by its src path (no slot ID, no

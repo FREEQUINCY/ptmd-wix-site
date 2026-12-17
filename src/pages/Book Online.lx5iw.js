@@ -12,14 +12,17 @@ $w.onReady(() => {
     const value = query[key];
     if (typeof value === 'string' && value) params.set(key, value);
   }
-  if (![...params.keys()].length) return;
-  const frames = $w('HtmlComponent').filter(frame => {
+  const selector = 'https://ptmd-service-grid-review.pages.dev/vehicle-first/';
+  const all = $w('HtmlComponent');
+  const bySrc = all.filter(frame => {
     try { return /\/vehicle-first\/?$/.test(new URL(frame.src).pathname); }
     catch (_) { return false; }
   });
+  // Actual embed element: a Code embed reports a filesusr src, not
+  // vehicle-first, so fall back to this page's only HtmlComponent.
+  const frames = bySrc.length ? bySrc : (all.length === 1 ? all : []);
+  const next = selector + ([...params.keys()].length ? '?' + params.toString() : '');
   for (const frame of frames) {
-    const url = new URL(frame.src);
-    const next = url.origin + url.pathname.replace(/\/?$/, '/') + '?' + params.toString();
     if (frame.src !== next) frame.src = next;
   }
 });

@@ -57,30 +57,6 @@ $w.onReady(() => {
     const page = ptmdServiceSite.currentPage;
     return page?.type === 'static' && page.name === 'Welcome' && page.isHomePage === true;
   };
-  const oldBookingLinks = new Set(['/book-online', 'https://www.primetimemobiledetail.com/book-online']);
-  const edited = new Map();
-  function syncNativeBooking() {
-    const home = isWelcome();
-    const service = serviceBookingDestination();
-    const destinationFor = button => home && button.id === 'button192' ? generalShop : (service || generalShop);
-    for (const [button, old] of edited) {
-      if (destinationFor(button) === old.destination) continue;
-      if (button.link === old.destination) {
-        button.link = old.link;
-        button.target = old.target;
-      }
-      edited.delete(button);
-    }
-    for (const button of $w('Button')) {
-      const destination = destinationFor(button);
-      if (!destination || button.label !== 'Book Online' || !oldBookingLinks.has(button.link)) continue;
-      edited.set(button, {link: button.link, target: button.target, destination});
-      button.link = destination;
-      button.target = '_self';
-    }
-  }
-  syncNativeBooking();
-  ptmdInventoryLocation.onChange(syncNativeBooking);
   // The same owner-hosted, summary-free Reviews feed applies to every known embed.
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
@@ -94,7 +70,8 @@ $w.onReady(() => {
     sources: { getSiteStructure: () => ptmdServiceSite.getSiteStructure() },
     navigate: ({path, pageId}) => {
       if (pageId !== 'lx5iw' || path !== '/book-online') return false;
-      ptmdInventoryLocation.to(serviceBookingDestination() || generalShop);
+      // Book a Package lands on /book-online selector, never Urable direct.
+      ptmdInventoryLocation.to('/book-online');
       return true;
     },
     makeNonce: () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
