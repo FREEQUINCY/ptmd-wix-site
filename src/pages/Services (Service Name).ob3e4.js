@@ -208,7 +208,7 @@ $w.onReady(() => {
   const routes = {
     gallery: base + '/gallery/?service=' + slug,
     benefits: base + '/services/?view=detail&service=' + slug,
-    faq: ptmdServiceFaqHost + '/faq/?service=' + slug
+    faq: base + '/faq/?service=' + slug
   };
   let snapshot;
   function refresh() {
