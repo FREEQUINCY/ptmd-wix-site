@@ -66,3 +66,7 @@ $w.onReady(() => {
     frame.postMessage({ type: types.result, nonce: sentNonce, request: packet.request, ok: false });
   });
 });
+
+import { reflectFaqPolicy } from 'public/ptmd-faq-schema.js';
+
+$w.onReady(() => reflectFaqPolicy('ceramic'));
