@@ -524,7 +524,12 @@ $w.onReady(() => {
   });
   if (!frames.length) return;
   const bookingOrigins = new Map(frames.map(frame => [frame, new URL(frame.src).origin]));
-  const boatSelectorOrigin = 'https://84944d02.ptmd-service-grid-review.pages.dev';
+  const pricedSelectorOrigin = 'https://84944d02.ptmd-service-grid-review.pages.dev';
+  const pricedSelectorRows = new Map([
+    ['boat-detailing', 'ae9577bb-590c-4045-9e07-31f6a380c1bb'],
+    ['rv-detailing', '7389573c-ccd0-4937-8cba-306244675ae1'],
+    ['truck-wash-detailing', '72675c1e-3920-40a5-95c7-04d8d704da21']
+  ]);
   function refresh() {
     const row = dataset.getCurrentItem();
     const rowPath = row?.['link-Services-serviceName'];
@@ -538,9 +543,9 @@ $w.onReady(() => {
     const query = ptmdVehicleFirstQueries[slug] || ('page=' + encodeURIComponent(slug));
     for (const frame of frames) {
       const url = new URL(frame.src);
-      const boatRow = slug === 'boat-detailing' && row._id === 'ae9577bb-590c-4045-9e07-31f6a380c1bb';
-      const origin = boatRow ? boatSelectorOrigin
-        : url.origin === boatSelectorOrigin ? bookingOrigins.get(frame) : url.origin;
+      const usePricedSelector = pricedSelectorRows.get(slug) === row._id;
+      const origin = usePricedSelector ? pricedSelectorOrigin
+        : url.origin === pricedSelectorOrigin ? bookingOrigins.get(frame) : url.origin;
       const next = origin + url.pathname.replace(/\/?$/, '/') + '?' + query;
       if (frame.src !== next) frame.src = next;
     }
