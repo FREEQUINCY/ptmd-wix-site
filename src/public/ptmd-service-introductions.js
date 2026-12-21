@@ -47,5 +47,11 @@ export const ptmdServiceIntroductions = Object.freeze({
     "name": "Private Collection Detailing",
     "summary": "Include the vehicles you want detailed (years, makes, models), what you would like done to each one, and where the collection is located.",
     "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=private-collection-detailing"
+  },
+  "/Services/mobile-detailing-summary": {
+    "itemId": "e5e81101-a654-4d9f-8d18-f5f34aaf77e0",
+    "name": "Mobile Detailing Summary",
+    "summary": "We detail at homes, offices, and approved public and private spaces. No travel fee within our service area.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=mobile-detailing-summary"
   }
 });
