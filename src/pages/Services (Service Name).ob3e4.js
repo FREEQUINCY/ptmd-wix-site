@@ -19,6 +19,8 @@ import wixLocationFrontend from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
 import { fetch as ptmdFetch } from 'wix-fetch';
 import { bookingHeroRelease } from 'public/ptmd-booking-destination.js';
+import wixSeoFrontend from 'wix-seo-frontend';
+import { ptmdServiceIntroductions } from 'public/ptmd-service-introductions.js';
 const ptmdQuoteRoutes = Object.freeze({
   'camper-ceramic-coating': ['/ceramic-coating-packages', 'Call for a camper coating quote'],
   'fleet-detailing': ['/vehicle-type', 'Call for a fleet quote']
@@ -608,4 +610,51 @@ $w.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshFaq);
     refreshFaq();
   });
+});
+
+// PTMD_NATIVE_SERVICE_INTRO: only selected CMS rows render this native paragraph.
+$w.onReady(async () => {
+  const box = $w('#ptmdServiceIntro');
+  const dataset = $w('#dynamicDataset');
+  if (typeof box?.expand !== 'function' || typeof box?.collapse !== 'function' ||
+      typeof dataset?.onReadyAsync !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  await dataset.onReadyAsync();
+  const baseline = wixSeoFrontend.structuredData;
+  let appliedSchema = false;
+  function refreshIntro() {
+    const row = dataset.getCurrentItem();
+    const route = row?.['link-Services-serviceName'];
+    const entry = Object.hasOwn(ptmdServiceIntroductions, route) && ptmdServiceIntroductions[route];
+    const parts = wixLocationFrontend.path;
+    const sitePath = Array.isArray(parts)
+      ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix, ...parts] : parts).join('/') : '';
+    if (!entry || entry.itemId !== row._id ||
+        (wixWindowFrontend.viewMode === 'Site' && sitePath.toLowerCase() !== route.toLowerCase())) {
+      if (appliedSchema && Array.isArray(baseline)) {
+        appliedSchema = false;
+        wixSeoFrontend.setStructuredData(baseline);
+      }
+      return box.collapse();
+    }
+    const clean = entry.summary.replace(/[&<>"']/g, c => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[c]));
+    box.html = '<p style="font-size:15px;line-height:1.35em;text-align:center;color:#ffffff;font-family:google-sans-flex,sans-serif;">' + clean + '</p>';
+    const expanded = box.expand();
+    if (Array.isArray(baseline)) {
+      const url = 'https://www.primetimemobiledetail.com' + route;
+      const service = {
+        '@context':'https://schema.org','@type':'Service','@id':url+'#service',url,
+        name:entry.name,serviceType:entry.name,description:entry.summary,
+        provider:{'@type':'Organization',name:'Prime Time Mobile Detailing',url:'https://www.primetimemobiledetail.com/'}
+      };
+      if (!baseline.some(value => value && value['@id'] === service['@id'])) {
+        wixSeoFrontend.setStructuredData([...baseline, service]);
+        appliedSchema = true;
+      }
+    }
+    return expanded;
+  }
+  if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshIntro);
+  return refreshIntro();
 });
