@@ -671,7 +671,10 @@ $w.onReady(() => {
       typeof hero?.src !== 'string') return;
   const path = '/Services/truck-wash-detailing';
   const next = ptmdLearnMoreHost + '/gallery/?service=truck-wash-detailing';
-  const priorWrapper = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_c3c7ccd2096a9d0e167a1a9fe5a0f13b.html';
+  const priorWrappers = new Set([
+    'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_c3c7ccd2096a9d0e167a1a9fe5a0f13b.html',
+    'https://69a6da57-1739-477c-bb0b-97d76c233e34.filesusr.com/html/e81220_c3c7ccd2096a9d0e167a1a9fe5a0f13b.html'
+  ]);
   const priorCar = ptmdLearnMoreHost + '/gallery/?service=car-detailing';
   let prior;
   function refreshSemiHero() {
@@ -685,7 +688,7 @@ $w.onReady(() => {
       prior = undefined;
       return;
     }
-    if (hero.src === priorWrapper || hero.src === priorCar) {
+    if (priorWrappers.has(hero.src) || hero.src === priorCar) {
       prior = hero.src;
       hero.src = next;
     }
