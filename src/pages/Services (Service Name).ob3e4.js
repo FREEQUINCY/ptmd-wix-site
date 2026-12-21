@@ -543,12 +543,15 @@ $w.onReady(() => {
     const sitePath = Array.isArray(parts)
       ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix, ...parts] : parts).join('/') : '';
     if (!slug || (mode === 'Site' && sitePath.toLowerCase() !== rowPath.toLowerCase())) return;
-    const query = ptmdVehicleFirstQueries[slug] || ('page=' + encodeURIComponent(slug));
+    const isExactSemi = slug === 'truck-wash-detailing' && pricedSelectorRows.get(slug) === row._id;
+    const semiOrigin = 'https://27434561.ptmd-service-grid-review.pages.dev';
+    const query = isExactSemi ? 'page=truck-wash-detailing&scope=semi-truck' :
+      ptmdVehicleFirstQueries[slug] || ('page=' + encodeURIComponent(slug));
     for (const frame of frames) {
       const url = new URL(frame.src);
       const usePricedSelector = pricedSelectorRows.get(slug) === row._id;
-      const origin = usePricedSelector ? pricedSelectorOrigin
-        : url.origin === pricedSelectorOrigin ? bookingOrigins.get(frame) : url.origin;
+      const origin = isExactSemi ? semiOrigin : usePricedSelector ? pricedSelectorOrigin
+        : url.origin === pricedSelectorOrigin || url.origin === semiOrigin ? bookingOrigins.get(frame) : url.origin;
       const next = origin + url.pathname.replace(/\/?$/, '/') + '?' + query;
       if (frame.src !== next) frame.src = next;
     }
@@ -657,4 +660,38 @@ $w.onReady(async () => {
   }
   if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshIntro);
   return refreshIntro();
+});
+
+// PTMD_SEMI_EXACT_HERO: the original matched truck carousel gallery, not the car fallback.
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset'), hero = $w(ptmdLearnMoreSlots.gallery);
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function' ||
+      typeof hero?.src !== 'string') return;
+  const path = '/Services/truck-wash-detailing';
+  const next = ptmdLearnMoreHost + '/gallery/?service=truck-wash-detailing';
+  const priorWrapper = 'https://www-primetimemobiledetail-com.filesusr.com/html/e81220_c3c7ccd2096a9d0e167a1a9fe5a0f13b.html';
+  const priorCar = ptmdLearnMoreHost + '/gallery/?service=car-detailing';
+  let prior;
+  function refreshSemiHero() {
+    const row = dataset.getCurrentItem();
+    const parts = wixLocationFrontend.path;
+    const sitePath = Array.isArray(parts)
+      ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix,...parts] : parts).join('/') : '';
+    if (row?._id !== '72675c1e-3920-40a5-95c7-04d8d704da21' || row?.['link-Services-serviceName'] !== path ||
+        (mode === 'Site' && sitePath.toLowerCase() !== path.toLowerCase())) {
+      if (prior && hero.src === next) hero.src = prior;
+      prior = undefined;
+      return;
+    }
+    if (hero.src === priorWrapper || hero.src === priorCar) {
+      prior = hero.src;
+      hero.src = next;
+    }
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshSemiHero);
+    refreshSemiHero();
+  });
 });
