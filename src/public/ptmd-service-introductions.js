@@ -11,5 +11,11 @@ export const ptmdServiceIntroductions = Object.freeze({
     "name": "RV Detailing",
     "summary": "You can request interior detailing to refresh your RV's living space, exterior washing for the body, or a combined service.",
     "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=rv-detailing"
+  },
+  "/Services/truck-wash-detailing": {
+    "itemId": "72675c1e-3920-40a5-95c7-04d8d704da21",
+    "name": "Truck Wash Detailing",
+    "summary": "You can request cab interior cleaning, exterior washing to remove road grime buildup, or both.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=truck-wash-detailing"
   }
 });
