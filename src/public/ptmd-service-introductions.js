@@ -17,5 +17,35 @@ export const ptmdServiceIntroductions = Object.freeze({
     "name": "Truck Wash Detailing",
     "summary": "You can request cab interior cleaning, exterior washing to remove road grime buildup, or both.",
     "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=truck-wash-detailing"
+  },
+  "/Services/fleet-detailing": {
+    "itemId": "00d23724-734e-4f3d-bdf7-79c4633a2f36",
+    "name": "Fleet Detailing",
+    "summary": "You can request interior-only, exterior-only, or combined detailing for each vehicle in one fleet inquiry.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=fleet-detailing"
+  },
+  "/Services/boat-ceramic-coating": {
+    "itemId": "2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b",
+    "name": "Boat Ceramic Coating",
+    "summary": "We prepare your vessel's marine exterior and apply a ceramic coating tailored to your boat's surfaces.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=boat-ceramic-coating"
+  },
+  "/Services/camper-ceramic-coating": {
+    "itemId": "fd407579-06aa-4f20-90d0-e02563f9bf8d",
+    "name": "Camper Ceramic Coating",
+    "summary": "Camper Ceramic Coating preps your camper's exterior panels first and applies a separate ceramic layer.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=camper-ceramic-coating"
+  },
+  "/Services/aircraft-detailing": {
+    "itemId": "110dc6b2-583a-4f43-a206-4a5e6057e50d",
+    "name": "Aircraft Detailing",
+    "summary": "Tell us the aircraft type or model, where it is based (airport or hangar), and specifically what needs attention.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=aircraft-detailing"
+  },
+  "/Services/private-collection-detailing": {
+    "itemId": "0d0f809d-0d75-42b7-b4ef-26ffc91ce480",
+    "name": "Private Collection Detailing",
+    "summary": "Include the vehicles you want detailed (years, makes, models), what you would like done to each one, and where the collection is located.",
+    "source": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=private-collection-detailing"
   }
 });
