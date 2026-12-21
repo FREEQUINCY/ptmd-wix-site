@@ -555,3 +555,48 @@ $w.onReady(() => {
     refresh();
   });
 });
+
+/* PTMD_SERVICE_FAQ_REFLECTION */
+// Correct only the three live specialty FAQ mounts known to fall back to Car.
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset');
+  const faq = $w(ptmdLearnMoreSlots.faq);
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function' ||
+      typeof faq?.src !== 'string') return;
+  const scoped = new Map([
+    ['/Services/boat-detailing', 'ae9577bb-590c-4045-9e07-31f6a380c1bb'],
+    ['/Services/rv-detailing', '7389573c-ccd0-4937-8cba-306244675ae1'],
+    ['/Services/truck-wash-detailing', '72675c1e-3920-40a5-95c7-04d8d704da21']
+  ]);
+  let applied;
+  function refreshFaq() {
+    const row = dataset.getCurrentItem();
+    const route = row?.['link-Services-serviceName'];
+    const parts = wixLocationFrontend.path;
+    const sitePath = Array.isArray(parts)
+      ? '/' + (parts.length === 1 ? [wixLocationFrontend.prefix, ...parts] : parts).join('/') : '';
+    if (!row?._id || scoped.get(route) !== row._id ||
+        (mode === 'Site' && sitePath.toLowerCase() !== route.toLowerCase())) {
+      if (applied && faq.src === applied.next) faq.src = applied.prior;
+      applied = undefined;
+      return;
+    }
+    const next = ptmdLearnMoreHost + '/faq/?service=' + encodeURIComponent(route.slice('/Services/'.length));
+    if (faq.src === next) return;
+    const prior = applied && faq.src === applied.next ? applied.prior : faq.src;
+    let url;
+    try { url = new URL(prior); } catch (_) { return; }
+    const legacy = url.hostname.endsWith('.filesusr.com') &&
+      url.pathname === '/html/e81220_4abf3cf1a69a271264e4e6ae4641f97f.html';
+    const car = prior === ptmdLearnMoreHost + '/faq/?service=car-detailing';
+    if (!legacy && !car) return;
+    applied = { prior, next };
+    faq.src = next;
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshFaq);
+    refreshFaq();
+  });
+});
