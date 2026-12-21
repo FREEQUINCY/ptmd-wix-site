@@ -523,6 +523,8 @@ $w.onReady(() => {
     catch (_) { return false; }
   });
   if (!frames.length) return;
+  const bookingOrigins = new Map(frames.map(frame => [frame, new URL(frame.src).origin]));
+  const boatSelectorOrigin = 'https://84944d02.ptmd-service-grid-review.pages.dev';
   function refresh() {
     const row = dataset.getCurrentItem();
     const rowPath = row?.['link-Services-serviceName'];
@@ -536,7 +538,10 @@ $w.onReady(() => {
     const query = ptmdVehicleFirstQueries[slug] || ('page=' + encodeURIComponent(slug));
     for (const frame of frames) {
       const url = new URL(frame.src);
-      const next = url.origin + url.pathname.replace(/\/?$/, '/') + '?' + query;
+      const boatRow = slug === 'boat-detailing' && row._id === 'ae9577bb-590c-4045-9e07-31f6a380c1bb';
+      const origin = boatRow ? boatSelectorOrigin
+        : url.origin === boatSelectorOrigin ? bookingOrigins.get(frame) : url.origin;
+      const next = origin + url.pathname.replace(/\/?$/, '/') + '?' + query;
       if (frame.src !== next) frame.src = next;
     }
   }
