@@ -58,6 +58,7 @@ $w.onReady(function () {
 // PTMD Learn More: the Wix CMS item selects the owner-hosted USR projection.
 // No Live CMS writes and no preview assets on the published Wix site.
 const ptmdLearnMoreHost = 'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev';
+const ptmdServiceFaqHost = 'https://3eb739bd.ptmd-service-grid-review.pages.dev';
 const ptmdLearnMoreSlots = Object.freeze({
   gallery: '#html28', benefits: '#html29', pricing: '#html32',
   // Policies & Guarantees (#html33) keeps its Wix-configured embed.
@@ -184,7 +185,7 @@ $w.onReady(() => {
         continue;
       }
       const path = kind === 'benefits' ? '/services/?view=detail&service=' : '/' + kind + '/?service=';
-      const url = ptmdLearnMoreHost + path + encodeURIComponent(key);
+      const url = (kind === 'faq' ? ptmdServiceFaqHost : ptmdLearnMoreHost) + path + encodeURIComponent(key);
       if (slot.src !== url) slot.src = url;
       slot.expand();
     }
@@ -207,7 +208,7 @@ $w.onReady(() => {
   const routes = {
     gallery: base + '/gallery/?service=' + slug,
     benefits: base + '/services/?view=detail&service=' + slug,
-    faq: base + '/faq/?service=' + slug
+    faq: ptmdServiceFaqHost + '/faq/?service=' + slug
   };
   let snapshot;
   function refresh() {
@@ -557,7 +558,7 @@ $w.onReady(() => {
 });
 
 /* PTMD_SERVICE_FAQ_REFLECTION */
-// Correct only the three live specialty FAQ mounts known to fall back to Car.
+// Reflect the shared FAQ for exact Services CMS routes. Redirects and Marine have separate callers.
 $w.onReady(() => {
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
@@ -566,9 +567,15 @@ $w.onReady(() => {
   if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function' ||
       typeof faq?.src !== 'string') return;
   const scoped = new Map([
-    ['/Services/boat-detailing', 'ae9577bb-590c-4045-9e07-31f6a380c1bb'],
+    ['/Services/car-detailing', '59eb74f8-ad50-450d-b7bc-dfb6efa7ffda'],
+    ['/Services/camper-ceramic-coating', 'fd407579-06aa-4f20-90d0-e02563f9bf8d'],
+    ['/Services/truck-wash-detailing', '72675c1e-3920-40a5-95c7-04d8d704da21'],
     ['/Services/rv-detailing', '7389573c-ccd0-4937-8cba-306244675ae1'],
-    ['/Services/truck-wash-detailing', '72675c1e-3920-40a5-95c7-04d8d704da21']
+    ['/Services/fleet-detailing', '00d23724-734e-4f3d-bdf7-79c4633a2f36'],
+    ['/Services/mobile-detailing-summary', 'e5e81101-a654-4d9f-8d18-f5f34aaf77e0'],
+    ['/Services/boat-detailing', 'ae9577bb-590c-4045-9e07-31f6a380c1bb'],
+    ['/Services/aircraft-detailing', '110dc6b2-583a-4f43-a206-4a5e6057e50d'],
+    ['/Services/private-collection-detailing', '0d0f809d-0d75-42b7-b4ef-26ffc91ce480']
   ]);
   let applied;
   function refreshFaq() {
@@ -583,15 +590,17 @@ $w.onReady(() => {
       applied = undefined;
       return;
     }
-    const next = ptmdLearnMoreHost + '/faq/?service=' + encodeURIComponent(route.slice('/Services/'.length));
+    const query = '/faq/?service=' + encodeURIComponent(route.slice('/Services/'.length));
+    const next = ptmdServiceFaqHost + query;
     if (faq.src === next) return;
     const prior = applied && faq.src === applied.next ? applied.prior : faq.src;
     let url;
     try { url = new URL(prior); } catch (_) { return; }
     const legacy = url.hostname.endsWith('.filesusr.com') &&
       url.pathname === '/html/e81220_4abf3cf1a69a271264e4e6ae4641f97f.html';
-    const car = prior === ptmdLearnMoreHost + '/faq/?service=car-detailing';
-    if (!legacy && !car) return;
+    const priorShared = prior === ptmdLearnMoreHost + '/faq/?service=car-detailing' ||
+      prior === ptmdLearnMoreHost + query;
+    if (!legacy && !priorShared) return;
     applied = { prior, next };
     faq.src = next;
   }
