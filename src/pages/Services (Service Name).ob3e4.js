@@ -911,16 +911,20 @@ $w.onReady(() => {
   const sizing = adaptive && typeof adaptive.setAttribute === 'function' ? adaptive : null;
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
-  // Hide old duplicate layers; these are not the current native hero or the FAQ.
+  const isMobile = wixWindowFrontend.formFactor === 'Mobile';
+  // Hide old duplicate layers; on mobile collapse them to remove their stacked space.
   for (const id of ptmdRetiredHero) {
     const item = ptmdElement(id);
     if (typeof item?.hide === 'function') item.hide();
+    if (isMobile && typeof item?.collapse === 'function') item.collapse();
   }
   // Prevent a copied Window Tint label or an unrelated iframe flashing before dataset readiness.
   el.title.text = '';
   el.description.text = '';
   el.guidance.text = '';
   el.action.disable();
+  // The native button has its obsolete anchor link removed once in the shared draft.
+  el.action.onClick(() => { if (applied) (sizing || el.pricing).scrollTo(); });
   el.video.hide();
   el.still.hide();
   el.pricing.hide();
@@ -947,7 +951,7 @@ $w.onReady(() => {
       return;
     }
     if (applied === entry) return;
-    // Keep the new native elements and the existing anchor link; only their record-specific data changes.
+    // Keep the new native elements; only their record-specific data changes.
     el.title.text = entry.title;
     el.description.text = entry.description;
     el.action.label = entry.button;
@@ -955,15 +959,17 @@ $w.onReady(() => {
     el.action.enable();
     if (entry.video) {
       el.still.hide();
+      if (isMobile) { el.still.collapse(); el.video.expand(); }
       if (el.video.src !== entry.video) el.video.src = entry.video;
       if (wixWindowFrontend.rendering.env === 'browser' && typeof el.video.mute === 'function') el.video.mute();
       el.video.show();
     } else {
       el.video.hide();
+      if (isMobile) { el.video.collapse(); el.still.expand(); }
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
     if (sizing) {
-      // The anchor remains the native existing BOOK ONLINE anchor immediately above the pricing control.
+      // Scroll action targets the visible pricing control directly.
       sizing.setAttribute('pricing-url', entry.pricing);
       sizing.expand();
       sizing.show();
