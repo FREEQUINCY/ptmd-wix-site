@@ -907,6 +907,8 @@ $w.onReady(() => {
   const mode = wixWindowFrontend.viewMode;
   if ((mode !== 'Preview' && mode !== 'Site') || !ptmdHasRemappedTemplate()) return;
   const el = Object.fromEntries(Object.entries(ptmdNewSlots).map(([k,id]) => [k, ptmdElement(id)]));
+  const adaptive = ptmdElement('#ptmdDynamicPricingElement');
+  const sizing = adaptive && typeof adaptive.setAttribute === 'function' ? adaptive : null;
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   // Hide old duplicate layers; these are not the current native hero or the FAQ.
@@ -922,6 +924,7 @@ $w.onReady(() => {
   el.video.hide();
   el.still.hide();
   el.pricing.hide();
+  if (sizing) { el.pricing.collapse(); sizing.hide(); }
   el.faq.hide();
   let applied = null;
   function refresh() {
@@ -937,6 +940,7 @@ $w.onReady(() => {
         el.video.hide();
         el.still.hide();
         el.pricing.collapse();
+        if (sizing) sizing.collapse();
         el.faq.collapse();
         applied = null;
       }
@@ -958,9 +962,16 @@ $w.onReady(() => {
       el.video.hide();
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
-    if (el.pricing.src !== entry.pricing) el.pricing.src = entry.pricing;
-    el.pricing.expand();
-    el.pricing.show();
+    if (sizing) {
+      // The anchor remains the native existing BOOK ONLINE anchor immediately above the pricing control.
+      sizing.setAttribute('pricing-url', entry.pricing);
+      sizing.expand();
+      sizing.show();
+    } else {
+      if (el.pricing.src !== entry.pricing) el.pricing.src = entry.pricing;
+      el.pricing.expand();
+      el.pricing.show();
+    }
     if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
     el.faq.expand();
     el.faq.show();
