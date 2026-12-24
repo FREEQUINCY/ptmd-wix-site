@@ -156,3 +156,58 @@ $w.onReady(() => {
     }
   });
 });
+
+
+/* PTMD_ATOMS_EMBED_LINKS_2026_12_24
+ * Only the owner-hosted Atoms embed components receive a native navigation
+ * bridge. No native Wix links or existing providers are rewritten.
+ * https://dev.wix.com/docs/velo/velo-only-apis/$w/html-component/messaging-between-a-site-page-and-an-html-element
+ * https://dev.wix.com/docs/velo/apis/wix-location-frontend/to
+ */
+const ptmdAtomsLinkTypes = Object.freeze({hello:'ptmd.embed.links.hello.v1',challenge:'ptmd.embed.links.challenge.v1',go:'ptmd.embed.links.go.v1'});
+const ptmdAtomsEmbedHost = 'https://freequincy.github.io';
+const ptmdAtomsPublicSite = 'https://www.primetimemobiledetail.com';
+const ptmdAtomsEmbedPaths = new Set(['/service-embeds/section.html','/home-embeds-20261224/section.html','/section-flow-preview.html']);
+const ptmdAtomsAllowedPages = new Set(['/', '/all-our-services','/about-us','/membership','/service-areas','/faq','/contact-us','/get-a-quote','/book-online','/ceramic-coating-nc','/paintprotectionfilm','/primetimewindowtint','/vehiclemoldremoval','/oil-change','/car-oil-change','/Services/boat-detailing','/Services/rv-detailing','/Services/truck-wash-detailing','/Services/fleet-detailing','/Services/private-collection-detailing','/Services/aircraft-detailing','/boat-watercraft-detail','/5th-wheel-campers','/auto-detail','/pricing-boat-detailing-int-and-ext','/boat-detailing-interior-pricing','/pricing-boat-detailing-exterior','/pricing-rv-interior-exterior','/pricing-rv-interior-only','/pricing-rv-exterior-only','/tractortrailer-interior-exterior-pricing','/tractortrailer-interior-only-pricing','/tractortrailer-exterior-only-pricing','/buynow-paylater-form','/current-offers','/detailing-101','/blog','/become-a-partner','/our-sponsors','/business-details','/privacy-policy']);
+function ptmdAtomsEmbedSrc(src) {
+  try {const u=new URL(src);return u.origin===ptmdAtomsEmbedHost&&!u.username&&!u.password&&ptmdAtomsEmbedPaths.has(u.pathname)&&!u.hash?u.href:null;}catch(_){return null;}
+}
+function ptmdAtomsDestination(raw) {
+  if(typeof raw!=='string'||raw.length>1800)return null;
+  try {
+    const u=new URL(raw);if(u.protocol!=='https:'||u.port||u.username||u.password)return null;
+    if(u.origin===ptmdAtomsPublicSite&&ptmdAtomsAllowedPages.has(u.pathname)){
+      if(u.hash&&!(u.pathname==='/'&&['#packages','#howitworks'].includes(u.hash)))return null;
+      if(u.search&&!(u.pathname==='/book-online'&&[...u.searchParams.keys()].length===1&&['boat','rv','semi-truck'].includes(u.searchParams.get('vehicle'))))return null;
+      return u.pathname+u.search+u.hash;
+    }
+    if(u.origin==='https://app.urable.com'&&/^\/virtual-shop\/xITi5fJimggACyIaTWXf(?:\/[A-Za-z0-9]+)?\/?$/.test(u.pathname)&&!u.hash&&
+      [...u.searchParams.keys()].every(k=>['productServiceId','sku'].includes(k))&&
+      [...u.searchParams.values()].every(v=>/^[A-Za-z0-9]+$/.test(v)))return raw;
+  }catch(_){}
+  return null;
+}
+$w.onReady(()=>{
+  const mode=ptmdInventoryWindow.viewMode;
+  if(ptmdInventoryWindow.rendering.env!=='browser'||!['Preview','Site'].includes(mode))return;
+  // Bind even frames whose native dynamic src is assigned after master onReady.
+  $w('HtmlComponent').forEach(frame=>{
+    if(typeof frame.onMessage!=='function'||typeof frame.postMessage!=='function')return;
+    let state=null;
+    frame.onMessage(event=>{
+      const src=ptmdAtomsEmbedSrc(frame.src),d=event?.data;
+      if(!src||event?.target?.id!==frame.id||(typeof event.origin==='string'&&event.origin!==ptmdAtomsEmbedHost)||!d||typeof d!=='object')return;
+      if(d.type===ptmdAtomsLinkTypes.hello&&Object.keys(d).length===1){
+        const nonce=Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+        state={src,nonce,last:0};frame.postMessage({type:ptmdAtomsLinkTypes.challenge,nonce,mode,paths:[...ptmdAtomsAllowedPages]});return;
+      }
+      if(d.type!==ptmdAtomsLinkTypes.go||Object.keys(d).length!==4||!state||state.src!==src||state.nonce!==d.nonce||!Number.isSafeInteger(d.request)||d.request<=state.last)return;
+      const destination=ptmdAtomsDestination(d.url);if(!destination)return;
+      state.last=d.request;
+      // Wix explicitly does not support Location.to in Preview. In Preview,
+      // the embedded anchor's direct new-tab link remains user-activated.
+      console.info('[PTMD embed link] '+mode,frame.id,destination);
+      if(mode==='Site')ptmdInventoryLocation.to(destination);
+    });
+  });
+});
