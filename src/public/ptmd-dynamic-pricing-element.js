@@ -34,6 +34,7 @@
       this.frame.style.cssText = 'display:block;width:100%;height:100px;border:0;margin:0;padding:0;background:white';
       this.shadowRoot.append(this.frame);
       this.ask = () => {
+        if (this.entry?.kind === 'auto' && window.origin === 'null') return;
         if (this.entry?.kind !== 'quote') this.frame.contentWindow?.postMessage({ type: 'ptmd-measure-section' }, this.entry?.origin || PAGES);
       };
       this.receive = ({ source, origin, data }) => {
