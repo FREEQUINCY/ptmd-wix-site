@@ -873,6 +873,8 @@ const ptmdDynamicServices = Object.freeze({
     "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=camper-ceramic-coating"
   }
 });
+// Atoms has no rate section for aircraft or private collections; the existing marine coating guides are quote-only too.
+const ptmdQuoteOnlyRows = new Set(['aircraft-detailing','private-collection-detailing','boat-ceramic-coating','camper-ceramic-coating']);
 const ptmdNewSlots = Object.freeze({
   title: '#text58', description: '#text649', action: '#button218',
   video: '#videoBox1', still: '#image61', pricing: '#html1',
@@ -907,8 +909,6 @@ $w.onReady(() => {
   const mode = wixWindowFrontend.viewMode;
   if ((mode !== 'Preview' && mode !== 'Site') || !ptmdHasRemappedTemplate()) return;
   const el = Object.fromEntries(Object.entries(ptmdNewSlots).map(([k,id]) => [k, ptmdElement(id)]));
-  const adaptive = ptmdElement('#ptmdDynamicPricingElement');
-  const sizing = adaptive && typeof adaptive.setAttribute === 'function' ? adaptive : null;
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
@@ -923,12 +923,17 @@ $w.onReady(() => {
   el.description.text = '';
   el.guidance.text = '';
   el.action.disable();
-  // The native button has its obsolete anchor link removed once in the shared draft.
-  el.action.onClick(() => { if (applied) (sizing || el.pricing).scrollTo(); });
+  // Native anchor removed from button218 in the draft; the current CMS record controls its sole action.
+  let quoteOnly = false;
+  el.action.onClick(() => {
+    if (!applied) return;
+    if (quoteOnly) return wixWindowFrontend.openLightbox('Free Quote');
+    return el.pricing.scrollTo();
+  });
   el.video.hide();
   el.still.hide();
   el.pricing.hide();
-  if (sizing) { el.pricing.collapse(); sizing.hide(); }
+  el.pricing.collapse();
   el.faq.hide();
   let applied = null;
   function refresh() {
@@ -944,7 +949,6 @@ $w.onReady(() => {
         el.video.hide();
         el.still.hide();
         el.pricing.collapse();
-        if (sizing) sizing.collapse();
         el.faq.collapse();
         applied = null;
       }
@@ -956,23 +960,29 @@ $w.onReady(() => {
     el.description.text = entry.description;
     el.action.label = entry.button;
     el.guidance.text = entry.before;
+    quoteOnly = ptmdQuoteOnlyRows.has(row['link-Services-serviceName'].slice('/Services/'.length));
+    applied = entry;
     el.action.enable();
     if (entry.video) {
       el.still.hide();
       if (isMobile) { el.still.collapse(); el.video.expand(); }
       if (el.video.src !== entry.video) el.video.src = entry.video;
-      if (wixWindowFrontend.rendering.env === 'browser' && typeof el.video.mute === 'function') el.video.mute();
       el.video.show();
+      // Autoplay the approved, silent source video after its native box is shown. Guard older asynchronous completions on record switches.
+      if (wixWindowFrontend.rendering.env === 'browser') {
+        Promise.resolve(el.video.mute()).then(() => {
+          if (applied === entry && el.video.src === entry.video) el.video.play();
+        }).catch(error => console.warn('[PTMD Dynamic Services] video autoplay:', error));
+      }
     } else {
       el.video.hide();
       if (isMobile) { el.video.collapse(); el.still.expand(); }
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
-    if (sizing) {
-      // Scroll action targets the visible pricing control directly.
-      sizing.setAttribute('pricing-url', entry.pricing);
-      sizing.expand();
-      sizing.show();
+    if (quoteOnly) {
+      // No rate or package data: collapse the native outer Wix element, not merely its child.
+      el.pricing.hide();
+      el.pricing.collapse();
     } else {
       if (el.pricing.src !== entry.pricing) el.pricing.src = entry.pricing;
       el.pricing.expand();
@@ -981,8 +991,7 @@ $w.onReady(() => {
     if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
     el.faq.expand();
     el.faq.show();
-    applied = entry;
-    console.info('[PTMD Dynamic Services] record mapped:', row['link-Services-serviceName']);
+    console.info('[PTMD Dynamic Services] record mapped:', row['link-Services-serviceName'], quoteOnly ? 'quote-only' : 'packages');
   }
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
