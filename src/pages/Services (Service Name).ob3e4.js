@@ -1,6 +1,7 @@
 // Velo API Reference: https://www.wix.com/velo/reference/api-overview/introduction
 
 $w.onReady(function () {
+  if (ptmdHasRemappedTemplate()) return;
 
 	// Write your Javascript code here using the Velo framework API
 
@@ -26,6 +27,7 @@ const ptmdQuoteRoutes = Object.freeze({
   'fleet-detailing': ['/vehicle-type', 'Call for a fleet quote']
 });
 $w.onReady(function () {
+  if (ptmdHasRemappedTemplate()) return;
   if (wixWindowFrontend.viewMode !== 'Preview') return;
   const phone = 'tel:+19194360143';
   let original;
@@ -114,6 +116,7 @@ function ptmdLocationLabel(context) {
 }
 // The location title belongs to the shared Wix template, independently of optional embeds.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const title = $w('#text597');
   if (!title || typeof title.text !== 'string') return;
   title.text = ptmdDefaultLocation;
@@ -122,6 +125,7 @@ $w.onReady(() => {
 });
 
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   if (wixWindowFrontend.viewMode !== 'Preview') return;
   const slots = Object.entries(ptmdLearnMoreSlots).map(([kind, id]) => [kind, $w(id)]);
   const dataset = $w('#dynamicDataset');
@@ -202,6 +206,7 @@ $w.onReady(() => {
 
 // Live Boat Ceramic projection. Keep the existing Preview-only and other service flows unchanged.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   if (wixWindowFrontend.viewMode !== 'Site') return;
   const dataset = $w('#dynamicDataset');
   if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
@@ -254,6 +259,7 @@ $w.onReady(() => {
 
 // Use the same price guide for the exact Auto Detailing items in Site and Editor Preview.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
@@ -304,6 +310,7 @@ const ptmdWorkGalleryServices = new Set([
   'ceramic-coating-summary', 'truck-wash-detailing', 'fleet-detailing'
 ]);
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
@@ -355,6 +362,7 @@ $w.onReady(() => {
 /* PTMD_AUTO_SUMMARY_HERO_PRICE */
 // This native hero price describes the exact Urable Inside & Out category opened by Book Online.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   if (wixWindowFrontend.viewMode !== 'Site') return;
   const dataset = $w('#dynamicDataset');
   const label = $w('#text61');
@@ -395,6 +403,7 @@ const ptmdUnfinishedHeroPrices = new Map([
   ['/Services/car-ceramic-coating', ['f7ca94f2-905f-4410-b6eb-e6ce42873260', 'Exterior coating from $600']]
 ]);
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   if (wixWindowFrontend.viewMode !== 'Site') return;
   const dataset = $w('#dynamicDataset');
   const label = $w('#text61');
@@ -425,6 +434,7 @@ $w.onReady(() => {
 // benefits/pricing/faq slots collapse (no aircraft data, work-gallery blank).
 // Snapshot/restore so the shared template returns for every other service.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
@@ -517,6 +527,7 @@ const ptmdVehicleFirstQueries = Object.freeze({
   'vehiclemoldremoval': 'specialty=mold'
 });
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
@@ -565,6 +576,7 @@ $w.onReady(() => {
 /* PTMD_SERVICE_FAQ_REFLECTION */
 // Reflect the shared FAQ for exact Services CMS routes. Redirects and Marine have separate callers.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset');
@@ -617,6 +629,7 @@ $w.onReady(() => {
 
 // PTMD_NATIVE_SERVICE_INTRO: only selected CMS rows render this native paragraph.
 $w.onReady(async () => {
+  if (ptmdHasRemappedTemplate()) return;
   const box = $w('#ptmdServiceIntro');
   const dataset = $w('#dynamicDataset');
   if (typeof box?.expand !== 'function' || typeof box?.collapse !== 'function' ||
@@ -664,6 +677,7 @@ $w.onReady(async () => {
 
 // PTMD_SEMI_EXACT_HERO: the original matched truck carousel gallery, not the car fallback.
 $w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
   const mode = wixWindowFrontend.viewMode;
   if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
   const dataset = $w('#dynamicDataset'), hero = $w(ptmdLearnMoreSlots.gallery);
@@ -696,5 +710,266 @@ $w.onReady(() => {
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refreshSemiHero);
     refreshSemiHero();
+  });
+});
+
+/* PTMD_ATOMS_DYNAMIC_SERVICE_TEMPLATE_2026_12_24
+ * One native Wix template. Exact current Services CMS item route + ID selects its source.
+ * Draft editor signature requires the newly inserted image61 and inspected native slots.
+ * Old published template remains separate: no CMS writes, no publish call.
+ * Docs:
+ * https://dev.wix.com/docs/velo/velo-only-apis/$w/video-box/src
+ * https://dev.wix.com/docs/velo/velo-only-apis/$w/html-component/src
+ * https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/git-integration-wix-cli-for-sites/publishing-a-site-with-git-integration-and-wix-cli-for-sites
+ */
+const ptmdDynamicServices = Object.freeze({
+  "aircraft-detailing": {
+    "itemId": "110dc6b2-583a-4f43-a206-4a5e6057e50d",
+    "title": "AIRCRAFT DETAILING",
+    "description": "A custom scope for your aircraft.",
+    "button": "Get a Specialty Quote ›",
+    "before": "Include the aircraft type, location, access requirements and areas you want serviced. Confirm site permissions and timing with the team before scheduling.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=aircraft&section=quote",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=aircraft-detailing",
+    "video": "wix:video://v1/e81220_f229a58158fc47f4873c156f3738baeb/aircraft.mp4#posterUri=e81220_f229a58158fc47f4873c156f3738baebf002.jpg&posterWidth=960&posterHeight=542",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/aircraft"
+  },
+  "boat-detailing": {
+    "itemId": "ae9577bb-590c-4045-9e07-31f6a380c1bb",
+    "title": "BOAT DETAILING",
+    "description": "From cockpit cleanup to a hull wash and wax.",
+    "button": "See Pricing ›",
+    "before": "Choose cabin, exterior or both. Tell us the length, surface condition and whether the boat is on a trailer. Remove covers and empty storage cubbies before service.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=boat&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=boat-detailing",
+    "video": "wix:video://v1/e81220_acec75311b9943e595be69694cd40c75/prime-boat.mp4#posterUri=e81220_acec75311b9943e595be69694cd40c75f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/boat"
+  },
+  "fleet-detailing": {
+    "itemId": "00d23724-734e-4f3d-bdf7-79c4633a2f36",
+    "title": "FLEET DETAILING",
+    "description": "Coordinate service for multiple work vehicles.",
+    "button": "See Fleet Estimates ›",
+    "before": "Include the number and types of vehicles, where they park and when they are off the road. Note any units that need extra interior care.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=fleet&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=fleet-detailing",
+    "video": "wix:video://v1/e81220_f8c11bec26214abf9f5052e4cffa6821/prime-fleet.mp4#posterUri=e81220_f8c11bec26214abf9f5052e4cffa6821f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/fleet"
+  },
+  "rv-detailing": {
+    "itemId": "7389573c-ccd0-4937-8cba-306244675ae1",
+    "title": "RV & CAMPER DETAILING",
+    "description": "Clean living spaces, exterior panels or both.",
+    "button": "See Pricing ›",
+    "before": "An interior detail can cover the driver’s area, upholstery, kitchen and bathroom. Share the overall length, slide-outs and available working space for an accurate quote.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=rv&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=rv-detailing",
+    "video": "wix:video://v1/e81220_67a935dcad5b4df38d53af0ac9155777/prime-rv.mp4#posterUri=e81220_67a935dcad5b4df38d53af0ac9155777f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/rv"
+  },
+  "truck-wash-detailing": {
+    "itemId": "72675c1e-3920-40a5-95c7-04d8d704da21",
+    "title": "SEMI-TRUCK DETAILING",
+    "description": "Cab interiors and tractor washes.",
+    "button": "See Pricing ›",
+    "before": "For the cab, ask about carpet and seat shampoo, surface conditioning and headliner spot cleaning. Specify sleeper or day cab, parking access and your dispatch window.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=truck&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=truck-wash-detailing",
+    "video": "wix:video://v1/e81220_17360a78ef404ed6958aee65664e6e30/prime-truck.mp4#posterUri=e81220_17360a78ef404ed6958aee65664e6e30f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/truck"
+  },
+  "car-ceramic-coating": {
+    "itemId": "f7ca94f2-905f-4410-b6eb-e6ce42873260",
+    "title": "CERAMIC COATING",
+    "description": "A finish that sheds water and makes washing easier.",
+    "button": "See Pricing ›",
+    "before": "Tell us what you want protected and how the surface looks today. Ask about preparation for swirl marks or oxidation before coating.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=ceramic&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=car-ceramic-coating",
+    "video": "wix:video://v1/e81220_64a7603ce8724b6b84182e4b801071dc/prime-ceramic.mp4#posterUri=e81220_64a7603ce8724b6b84182e4b801071dcf002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/ceramic"
+  },
+  "private-collection-detailing": {
+    "itemId": "0d0f809d-0d75-42b7-b4ef-26ffc91ce480",
+    "title": "PRIVATE COLLECTIONS",
+    "description": "Plan care for multiple vehicles at one location.",
+    "button": "Get a Specialty Quote ›",
+    "before": "List the vehicles and finishes, including wraps or coatings. Separate the ones that need a light refresh from those that need more extensive work.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=collection&section=quote",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=private-collection-detailing",
+    "video": null,
+    "still": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/pt6.webp",
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/collection"
+  },
+  "car-detailing": {
+    "itemId": "59eb74f8-ad50-450d-b7bc-dfb6efa7ffda",
+    "title": "CAR DETAILING",
+    "description": "Choose an interior, exterior or full detail where your car is parked.",
+    "button": "See Pricing ›",
+    "before": "Clear personal items from seats, floorboards, and any compartments you want cleaned before your appointment.",
+    "pricing": "https://freequincy.github.io/section-flow-preview.html?section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=car-detailing",
+    "video": "wix:video://v1/e81220_7ed119735284432fb16416803c7ffd9b/prime-comparison.mp4#posterUri=e81220_7ed119735284432fb16416803c7ffd9bf002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/",
+    "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=car-detailing"
+  },
+  "mobile-detailing-summary": {
+    "itemId": "e5e81101-a654-4d9f-8d18-f5f34aaf77e0",
+    "title": "MOBILE DETAILING",
+    "description": "Start here if you want us to come to you. Choose standard detailing or get a quote for a specialty service.",
+    "button": "See Pricing ›",
+    "before": "Remove personal belongings from seats and any compartments you want cleaned, and make sure there is clear working space around the vehicle.",
+    "pricing": "https://freequincy.github.io/section-flow-preview.html?section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=mobile-detailing-summary",
+    "video": "wix:video://v1/e81220_7ed119735284432fb16416803c7ffd9b/prime-comparison.mp4#posterUri=e81220_7ed119735284432fb16416803c7ffd9bf002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/",
+    "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=mobile-detailing-summary"
+  },
+  "ceramic-coating-summary": {
+    "itemId": "c327237e-4347-447f-a783-35a95e0b705c",
+    "title": "CERAMIC COATING",
+    "description": "Start with what you own: car, camper or boat. Each needs a different coating process.",
+    "button": "See Car Pricing ›",
+    "before": "Tell us what you want protected and how the surface looks today. Boat and camper ceramic coatings need a separate quote.",
+    "pricing": "https://freequincy.github.io/service-embeds/section.html?service=ceramic&section=packages",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=ceramic-coating-summary",
+    "video": "wix:video://v1/e81220_64a7603ce8724b6b84182e4b801071dc/prime-ceramic.mp4#posterUri=e81220_64a7603ce8724b6b84182e4b801071dcf002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/ceramic",
+    "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=ceramic-coating-summary"
+  },
+  "boat-ceramic-coating": {
+    "itemId": "2bdd353b-6c4b-40bb-8daa-6fc94fee0a4b",
+    "title": "BOAT CERAMIC COATING",
+    "description": "Protect your boat’s exterior with a marine coating applied after surface preparation.",
+    "button": "Request a Quote ›",
+    "before": "Tell us your vessel type, total length, whether it sits on a trailer or in a marina slip, and any marina access rules or vendor permissions required at your dock.",
+    "pricing": "https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/pricing/?service=boat-ceramic-coating",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=boat-ceramic-coating",
+    "video": "wix:video://v1/e81220_acec75311b9943e595be69694cd40c75/prime-boat.mp4#posterUri=e81220_acec75311b9943e595be69694cd40c75f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/boat",
+    "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=boat-ceramic-coating"
+  },
+  "camper-ceramic-coating": {
+    "itemId": "fd407579-06aa-4f20-90d0-e02563f9bf8d",
+    "title": "CAMPER CERAMIC COATING",
+    "description": "Add a protective ceramic coating to your camper’s prepared exterior.",
+    "button": "Request a Quote ›",
+    "before": "Please include your camper’s approximate height, length, exterior condition, and current parking setup so we can check feasibility and confirm the exact scope before scheduling.",
+    "pricing": "https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/pricing/?service=camper-ceramic-coating",
+    "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=camper-ceramic-coating",
+    "video": "wix:video://v1/e81220_67a935dcad5b4df38d53af0ac9155777/prime-rv.mp4#posterUri=e81220_67a935dcad5b4df38d53af0ac9155777f002.jpg&posterWidth=1920&posterHeight=1080",
+    "still": null,
+    "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/rv",
+    "copySource": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=camper-ceramic-coating"
+  }
+});
+const ptmdNewSlots = Object.freeze({
+  title: '#text58', description: '#text649', action: '#button218',
+  video: '#videoBox1', still: '#image61', pricing: '#html1',
+  guidance: '#text651', faq: '#html30', dataset: '#dynamicDataset'
+});
+// Only the old title/gallery elements physically overlapped by the new template.
+// Leave anchor1, navigation, reviews, work, policies and service area content alone.
+const ptmdRetiredHero = Object.freeze(['#html28', '#text61', '#text23', '#text596', '#text597', '#button212', '#ptmdServiceIntro']);
+function ptmdElement(id) {
+  try {
+    const value = $w(id);
+    return value?.id === id.slice(1) ? value : null;
+  } catch (_) { return null; }
+}
+function ptmdHasRemappedTemplate() {
+  const values = Object.values(ptmdNewSlots).map(ptmdElement);
+  return values.every(Boolean);
+}
+function ptmdResolveService(row, mode, path, prefix) {
+  const route = row?.['link-Services-serviceName'];
+  if (typeof route !== 'string' || !route.startsWith('/Services/')) return null;
+  const slug = route.slice('/Services/'.length);
+  const entry = Object.hasOwn(ptmdDynamicServices, slug) ? ptmdDynamicServices[slug] : null;
+  if (!entry || row._id !== entry.itemId) return null;
+  if (mode === 'Site') {
+    const sitePath = Array.isArray(path) ? '/' + (path.length === 1 ? [prefix, ...path] : path).join('/') : '';
+    if (sitePath.toLowerCase() !== route.toLowerCase()) return null;
+  }
+  return entry;
+}
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if ((mode !== 'Preview' && mode !== 'Site') || !ptmdHasRemappedTemplate()) return;
+  const el = Object.fromEntries(Object.entries(ptmdNewSlots).map(([k,id]) => [k, ptmdElement(id)]));
+  const dataset = el.dataset;
+  if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  // Hide old duplicate layers; these are not the current native hero or the FAQ.
+  for (const id of ptmdRetiredHero) {
+    const item = ptmdElement(id);
+    if (typeof item?.hide === 'function') item.hide();
+  }
+  // Prevent a copied Window Tint label or an unrelated iframe flashing before dataset readiness.
+  el.title.text = '';
+  el.description.text = '';
+  el.guidance.text = '';
+  el.action.disable();
+  el.video.hide();
+  el.still.hide();
+  el.pricing.hide();
+  el.faq.hide();
+  let applied = null;
+  function refresh() {
+    const row = dataset.getCurrentItem();
+    const entry = ptmdResolveService(row,mode,wixLocationFrontend.path,wixLocationFrontend.prefix);
+    if (!entry) {
+      // No wrong-service fallbacks when the dataset is changing.
+      if (applied) {
+        el.title.text = '';
+        el.description.text = '';
+        el.guidance.text = '';
+        el.action.disable();
+        el.video.hide();
+        el.still.hide();
+        el.pricing.collapse();
+        el.faq.collapse();
+        applied = null;
+      }
+      return;
+    }
+    if (applied === entry) return;
+    // Keep the new native elements and the existing anchor link; only their record-specific data changes.
+    el.title.text = entry.title;
+    el.description.text = entry.description;
+    el.action.label = entry.button;
+    el.guidance.text = entry.before;
+    el.action.enable();
+    if (entry.video) {
+      el.still.hide();
+      if (el.video.src !== entry.video) el.video.src = entry.video;
+      if (wixWindowFrontend.rendering.env === 'browser' && typeof el.video.mute === 'function') el.video.mute();
+      el.video.show();
+    } else {
+      el.video.hide();
+      el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
+    }
+    if (el.pricing.src !== entry.pricing) el.pricing.src = entry.pricing;
+    el.pricing.expand();
+    el.pricing.show();
+    if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
+    el.faq.expand();
+    el.faq.show();
+    applied = entry;
+    console.info('[PTMD Dynamic Services] record mapped:', row['link-Services-serviceName']);
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    if (typeof wixLocationFrontend.onChange === 'function') wixLocationFrontend.onChange(refresh);
+    refresh();
   });
 });
