@@ -1,4 +1,3 @@
-import { getServiceLoop } from 'backend/service-loop';
 /* global globalThis, URL */
 // The code in this file will load on every page of your site
 
@@ -158,19 +157,3 @@ $w.onReady(() => {
   });
 });
 
-// PTMD SERVICE LOOP — native prev/next buttons (#loopPrev / #loopNext) on service pages; order read live from the ServiceLoop CMS collection.
-$w.onReady(async function () {
-  try {
-    const here = '/' + wixLocation.path.join('/');
-    const standalone = ['/ceramic-coating-nc', '/paintprotectionfilm', '/primetimewindowtint', '/vehiclemoldremoval', '/car-oil-change'];
-    if (!here.startsWith('/Services/') && !standalone.includes(here)) return;
-    const list = await getServiceLoop();
-    if (!list || !list.length) return;
-    const i = list.indexOf(here);
-    if (i < 0) return;
-    const prev = list[(i - 1 + list.length) % list.length];
-    const next = list[(i + 1) % list.length];
-    try { $w('#loopPrev').onClick(() => wixLocation.to(prev)); } catch (e) {}
-    try { $w('#loopNext').onClick(() => wixLocation.to(next)); } catch (e) {}
-  } catch (e) {}
-});
