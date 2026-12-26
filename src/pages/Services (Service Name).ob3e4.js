@@ -893,6 +893,26 @@ function ptmdHasRemappedTemplate() {
   const values = Object.values(ptmdNewSlots).map(ptmdElement);
   return values.every(Boolean);
 }
+// Embed height, box side: the service-embeds content already reports its
+// content height ({type:'ptmd-resize', source:'ptmd-service-section', height}).
+// Listen and set the embed BOX height in the editor element itself.
+// Desktop only — mobile keeps its editor-set height. Content is untouched.
+function ptmdFitEmbed(frame, isMobile) {
+  if (typeof frame?.onMessage !== 'function') return;
+  frame.onMessage((event) => {
+    const d = event?.data;
+    if (!d || d.type !== 'ptmd-resize' || d.source !== 'ptmd-service-section') return;
+    if (!Number.isInteger(d.height) || d.height < 1 || d.height > 20000) return;
+    if (isMobile) return;
+    if (Number(frame.height) !== d.height) {
+      try { frame.height = d.height; } catch (_) {}
+    }
+  });
+}
+function ptmdAskMeasure(frame) {
+  if (typeof frame?.postMessage !== 'function') return;
+  try { frame.postMessage({ type: 'ptmd-measure-section' }); } catch (_) {}
+}
 function ptmdResolveService(row, mode, path, prefix) {
   const route = row?.['link-Services-serviceName'];
   if (typeof route !== 'string' || !route.startsWith('/Services/')) return null;
@@ -912,6 +932,8 @@ $w.onReady(() => {
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
+  ptmdFitEmbed(el.pricing, isMobile);
+  ptmdFitEmbed(el.faq, isMobile);
   // Hide old duplicate layers; on mobile collapse them to remove their stacked space.
   for (const id of ptmdRetiredHero) {
     const item = ptmdElement(id);
@@ -994,6 +1016,8 @@ $w.onReady(() => {
     if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
     el.faq.expand();
     el.faq.show();
+    ptmdAskMeasure(el.pricing);
+    ptmdAskMeasure(el.faq);
     console.info('[PTMD Dynamic Services] record mapped:', row['link-Services-serviceName'], quoteOnly ? 'quote-only' : 'packages');
   }
   dataset.onReady(() => {
