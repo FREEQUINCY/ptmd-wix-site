@@ -66,3 +66,19 @@ $w.onReady(() => {
     frame.postMessage({ type: types.result, nonce: sentNonce, request: packet.request, ok: false });
   });
 });
+
+// PTMD SERVICE LOOP — native prev/next buttons (#loopPrev / #loopNext); list read live from the ServiceLoop CMS collection.
+$w.onReady(async function () {
+  try {
+    const res = await wixData.query('ServiceLoop').ascending('order').limit(100).find();
+    const list = res.items.map(i => i.pageUrl).filter(Boolean);
+    if (!list.length) return;
+    const here = '/' + wixLocation.path.join('/');
+    const i = list.indexOf(here);
+    if (i < 0) return;
+    const prev = list[(i - 1 + list.length) % list.length];
+    const next = list[(i + 1) % list.length];
+    try { $w('#loopPrev').onClick(() => wixLocation.to(prev)); } catch (e) {}
+    try { $w('#loopNext').onClick(() => wixLocation.to(next)); } catch (e) {}
+  } catch (e) {}
+});
