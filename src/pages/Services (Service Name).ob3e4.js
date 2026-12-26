@@ -743,7 +743,7 @@ const ptmdDynamicServices = Object.freeze({
     "before": "Choose cabin, exterior or both. Tell us the length, surface condition and whether the boat is on a trailer. Remove covers and empty storage cubbies before service.",
     "pricing": "https://freequincy.github.io/service-embeds/section.html?service=boat&section=packages",
     "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=boat-detailing",
-    "video": "wix:video://v1/e81220_acec75311b9943e595be69694cd40c75/prime-boat.mp4#posterUri=e81220_acec75311b9943e595be69694cd40c75f002.jpg&posterWidth=1920&posterHeight=1080",
+    "video": "wix:video://v1/137ddc_25c28a1113dd44d394efc181ce785485/boat-cockpit.mp4#posterUri=137ddc_25c28a1113dd44d394efc181ce785485f000.jpg&posterWidth=3840&posterHeight=2160",
     "still": null,
     "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/boat"
   },
