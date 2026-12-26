@@ -22,7 +22,7 @@ $w.onReady(async function () {
   } catch (e) { console.log('[PTMD LOOP] backend call failed:', e.message); }
   if (!list || !list.length) list = MIRROR;
   const here = '/' + wixLocation.path.join('/');
-  const hit = list.find(u => here === u || here.endsWith(u));
+  const hit = list.find(u => here === u || here.endsWith(u) || u.endsWith(here));
   console.log('[PTMD LOOP] source:', source, '| list size:', list.length, '| here:', here, '| match:', hit || 'NONE');
   if (!hit) return;
   const i = list.indexOf(hit);
