@@ -897,7 +897,7 @@ function ptmdHasRemappedTemplate() {
 // content height ({type:'ptmd-resize', source:'ptmd-service-section', height}).
 // Listen and set the embed BOX height in the editor element itself.
 // Desktop only — mobile keeps its editor-set height. Content is untouched.
-function ptmdFitEmbed(frame, isMobile) {
+function ptmdFitEmbed(frame, isMobile, sectionId) {
   if (typeof frame?.onMessage !== 'function') return;
   frame.onMessage((event) => {
     const d = event?.data;
@@ -928,6 +928,19 @@ function ptmdFitEmbed(frame, isMobile) {
         node = node.parent;
       }
     } catch (_) {}
+    // The named section, addressed directly: the pricing embed lives on
+    // #section3. Same height, same moment, its own read-back.
+    if (sectionId) {
+      const section = ptmdElement(sectionId);
+      if (section && Number(section.height) !== d.height) {
+        try {
+          section.height = d.height;
+          console.info('[PTMD Embed Height] named section read-back:', sectionId, Number(section.height), 'target', d.height);
+        } catch (error) {
+          console.info('[PTMD Embed Height] named section refused:', sectionId, String(error && error.message || error));
+        }
+      }
+    }
   });
 }
 function ptmdAskMeasure(frame) {
@@ -953,7 +966,7 @@ $w.onReady(() => {
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
-  ptmdFitEmbed(el.pricing, isMobile);
+  ptmdFitEmbed(el.pricing, isMobile, '#section3');
   ptmdFitEmbed(el.faq, isMobile);
   // Hide old duplicate layers; on mobile collapse them to remove their stacked space.
   for (const id of ptmdRetiredHero) {
