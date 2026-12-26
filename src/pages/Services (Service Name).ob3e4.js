@@ -928,14 +928,25 @@ $w.onReady(() => {
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
   // Pricing embeds: expand the current service's, collapse the rest.
-  const pricingEmbeds = Object.values(ptmdPricingEmbedByUrl).map(id => [id, ptmdElement(id)]).filter(([, embed]) => embed);
+  // Loading: every embed's source is cleared at setup, so none of them
+  // loads on page view; the selected embed's source is set only when its
+  // service is showing — one iframe loads per page, not ten.
+  const pricingEmbeds = Object.entries(ptmdPricingEmbedByUrl)
+    .map(([url, id]) => ({ id, url, embed: ptmdElement(id) }))
+    .filter(item => item.embed);
   const legacyPricing = ptmdElement('#html1');
   let activePricingEmbed = null;
+  for (const { embed } of pricingEmbeds) {
+    try { if (embed.src) embed.src = ''; } catch (_) {}
+  }
   function showPricingEmbed(url) {
     const targetId = url ? ptmdPricingEmbedByUrl[url] : null;
     activePricingEmbed = null;
-    for (const [id, embed] of pricingEmbeds) {
-      if (id === targetId) { embed.expand(); embed.show(); activePricingEmbed = embed; }
+    for (const { id, url: embedUrl, embed } of pricingEmbeds) {
+      if (id === targetId) {
+        if (embed.src !== embedUrl) embed.src = embedUrl;
+        embed.expand(); embed.show(); activePricingEmbed = embed;
+      }
       else { embed.hide(); embed.collapse(); }
     }
     if (legacyPricing) { legacyPricing.hide(); legacyPricing.collapse(); }
@@ -962,6 +973,9 @@ $w.onReady(() => {
   el.still.hide();
   showPricingEmbed(null);
   el.faq.hide();
+  // Same loading rule for the FAQ embed: its source is set by refresh()
+  // only when a record applies, not on page view.
+  try { if (el.faq.src) el.faq.src = ''; } catch (_) {}
   let applied = null;
   function refresh() {
     const row = dataset.getCurrentItem();
