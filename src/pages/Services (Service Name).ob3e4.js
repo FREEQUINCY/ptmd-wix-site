@@ -1,3 +1,4 @@
+import { getServiceLoop } from 'backend/service-loop';
 import wixData from 'wix-data';
 // Velo API Reference: https://www.wix.com/velo/reference/api-overview/introduction
 
@@ -1042,8 +1043,7 @@ $w.onReady(() => {
 // PTMD SERVICE LOOP — native prev/next buttons (#loopPrev / #loopNext); list read live from the ServiceLoop CMS collection.
 $w.onReady(async function () {
   try {
-    const res = await wixData.query('ServiceLoop').ascending('order').limit(100).find();
-    const list = res.items.map(i => i.pageUrl).filter(Boolean);
+    const list = await getServiceLoop();
     if (!list.length) return;
     const here = '/' + wixLocation.path.join('/');
     const i = list.indexOf(here);

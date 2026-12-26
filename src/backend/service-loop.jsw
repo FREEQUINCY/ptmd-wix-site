@@ -1,0 +1,8 @@
+import wixData from 'wix-data';
+import { Permissions, webMethod } from 'wix-web-module';
+
+// PTMD SERVICE LOOP — returns the ordered service page list from the ServiceLoop CMS collection.
+export const getServiceLoop = webMethod(Permissions.Anyone, async () => {
+  const res = await wixData.query('ServiceLoop').ascending('order').limit(100).find({ suppressAuth: true });
+  return res.items.map(i => i.pageUrl).filter(Boolean);
+});
