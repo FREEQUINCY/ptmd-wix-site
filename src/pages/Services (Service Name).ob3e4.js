@@ -907,20 +907,27 @@ function ptmdFitEmbed(frame, isMobile) {
     if (Number(frame.height) !== d.height) {
       try { frame.height = d.height; } catch (_) {}
     }
-    // Resize the strip the embed sits on by the same amount, at the same
-    // moment, so the strip below snaps up with it. Guarded: if the strip
-    // refuses the height, the embed resize still stands. The read-back log
-    // says whether the strip took it.
+    // Resize every container that holds the embed — column, strip, and the
+    // section itself — to the same height, at the same moment. Sections are
+    // the page's stacking units: if the embed's section shrinks, every
+    // section below it rises. Guarded per level: a refusal at one level
+    // leaves the others standing, and each read-back log says which took it.
     try {
       let node = frame.parent;
-      while (node && node.type !== 'ColumnStrip' && node.type !== 'Strip') node = node.parent;
-      if (node && Number(node.height) !== d.height) {
-        node.height = d.height;
-        console.info('[PTMD Embed Height] strip read-back:', node.id, Number(node.height), 'target', d.height);
+      while (node) {
+        if ((node.type === 'Column' || node.type === 'ColumnStrip' || node.type === 'Strip' || node.type === 'Section')
+          && Number(node.height) !== d.height) {
+          try {
+            node.height = d.height;
+            console.info('[PTMD Embed Height] container read-back:', node.type, node.id, Number(node.height), 'target', d.height);
+          } catch (error) {
+            console.info('[PTMD Embed Height] container refused:', node.type, node.id, String(error && error.message || error));
+          }
+        }
+        if (node.type === 'Section') break;
+        node = node.parent;
       }
-    } catch (error) {
-      console.info('[PTMD Embed Height] strip resize refused:', String(error && error.message || error));
-    }
+    } catch (_) {}
   });
 }
 function ptmdAskMeasure(frame) {
