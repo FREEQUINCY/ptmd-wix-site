@@ -999,3 +999,41 @@ $w.onReady(() => {
     refresh();
   });
 });
+
+/* PTMD_RV_HERO_IMAGE */
+// RV Detailing only: the hero box video is replaced by Ryan's image
+// (2026-12-26). Mirrors the file's other per-item blocks: exact item
+// _id + route, dataset.onReady + onCurrentIndexChanged, restore on
+// navigation away. Element IDs read from the editor code panel
+// 2026-12-26: hero video box = #videoBox1, hero image = #image61.
+$w.onReady(() => {
+  const mode = wixWindowFrontend.viewMode;
+  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
+  const dataset = $w('#dynamicDataset');
+  const box = $w('#videoBox1');
+  const img = $w('#image61');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  const RV_ID = '7389573c-ccd0-4937-8cba-306244675ae1';
+  const RV_IMG = 'wix:image://v1/137ddc_c761e303871143b5a086272c02cbb85f~mv2_d_4032_3024_s_4_2.jpg/17-3-19-1339.jpg#originWidth=4032&originHeight=3024';
+  let applied;
+  function refresh() {
+    const item = dataset.getCurrentItem();
+    const isRV = item?._id === RV_ID && item['link-Services-serviceName'] === '/Services/rv-detailing';
+    if (!isRV) {
+      if (applied !== undefined) {
+        if (box.collapsed) box.expand();
+        img.src = applied;
+        applied = undefined;
+      }
+      return;
+    }
+    if (applied !== undefined) return;
+    applied = img.src;
+    if (!box.collapsed && typeof box.collapse === 'function') box.collapse();
+    if (img.src !== RV_IMG) img.src = RV_IMG;
+  }
+  dataset.onReady(() => {
+    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
+    refresh();
+  });
+});
