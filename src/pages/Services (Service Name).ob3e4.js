@@ -1010,8 +1010,8 @@ $w.onReady(() => {
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
     // Expand the current service's pricing embed, collapse the rest.
-    // Quote-only services have their own quote/guide embeds in the set.
-    showPricingEmbed(entry.pricing);
+    // Quote-only services collapse pricing away entirely, as before.
+    showPricingEmbed(quoteOnly ? null : entry.pricing);
     if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
     el.faq.expand();
     el.faq.show();
