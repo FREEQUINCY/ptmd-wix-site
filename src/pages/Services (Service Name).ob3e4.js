@@ -897,7 +897,7 @@ function ptmdHasRemappedTemplate() {
 // content height ({type:'ptmd-resize', source:'ptmd-service-section', height}).
 // Listen and set the embed BOX height in the editor element itself.
 // Desktop only — mobile keeps its editor-set height. Content is untouched.
-function ptmdFitEmbed(frame, isMobile, sectionId) {
+function ptmdFitEmbed(frame, isMobile, sectionId, frameId) {
   if (typeof frame?.onMessage !== 'function') return;
   frame.onMessage((event) => {
     const d = event?.data;
@@ -938,15 +938,18 @@ function ptmdFitEmbed(frame, isMobile, sectionId) {
         }
       }
     }
-    // The frame itself LAST (live read 2026-12-26: the section took the
-    // height but the frame stayed at its editor height — the container
-    // writes were re-asserting it). Its read-back says whether it stuck.
-    if (Number(frame.height) !== d.height) {
+    // The frame itself LAST, addressed BY NAME, fresh, at the moment of the
+    // message — the pattern that worked for #section3. (Live read
+    // 2026-12-26: the section, looked up by name inside this handler, took
+    // its height; the frame, held in a reference captured at page load,
+    // never did.) Its read-back says whether it stuck.
+    const target = (frameId && ptmdElement(frameId)) || frame;
+    if (target && Number(target.height) !== d.height) {
       try {
-        frame.height = d.height;
-        console.info('[PTMD Embed Height] frame read-back:', frame.id, Number(frame.height), 'target', d.height);
+        target.height = d.height;
+        console.info('[PTMD Embed Height] frame read-back:', frameId || target.id, Number(target.height), 'target', d.height);
       } catch (error) {
-        console.info('[PTMD Embed Height] frame refused:', frame.id, String(error && error.message || error));
+        console.info('[PTMD Embed Height] frame refused:', frameId || target.id, String(error && error.message || error));
       }
     }
   });
@@ -974,8 +977,8 @@ $w.onReady(() => {
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
-  ptmdFitEmbed(el.pricing, isMobile, '#section3');
-  ptmdFitEmbed(el.faq, isMobile);
+  ptmdFitEmbed(el.pricing, isMobile, '#section3', '#html1');
+  ptmdFitEmbed(el.faq, isMobile, null, '#html30');
   // Hide old duplicate layers; on mobile collapse them to remove their stacked space.
   for (const id of ptmdRetiredHero) {
     const item = ptmdElement(id);
