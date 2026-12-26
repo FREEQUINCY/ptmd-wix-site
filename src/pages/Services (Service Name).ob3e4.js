@@ -907,6 +907,20 @@ function ptmdFitEmbed(frame, isMobile) {
     if (Number(frame.height) !== d.height) {
       try { frame.height = d.height; } catch (_) {}
     }
+    // Resize the strip the embed sits on by the same amount, at the same
+    // moment, so the strip below snaps up with it. Guarded: if the strip
+    // refuses the height, the embed resize still stands. The read-back log
+    // says whether the strip took it.
+    try {
+      let node = frame.parent;
+      while (node && node.type !== 'ColumnStrip' && node.type !== 'Strip') node = node.parent;
+      if (node && Number(node.height) !== d.height) {
+        node.height = d.height;
+        console.info('[PTMD Embed Height] strip read-back:', node.id, Number(node.height), 'target', d.height);
+      }
+    } catch (error) {
+      console.info('[PTMD Embed Height] strip resize refused:', String(error && error.message || error));
+    }
   });
 }
 function ptmdAskMeasure(frame) {
