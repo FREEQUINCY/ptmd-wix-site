@@ -904,9 +904,6 @@ function ptmdFitEmbed(frame, isMobile, sectionId) {
     if (!d || d.type !== 'ptmd-resize' || d.source !== 'ptmd-service-section') return;
     if (!Number.isInteger(d.height) || d.height < 1 || d.height > 20000) return;
     if (isMobile) return;
-    if (Number(frame.height) !== d.height) {
-      try { frame.height = d.height; } catch (_) {}
-    }
     // Resize every container that holds the embed — column, strip, and the
     // section itself — to the same height, at the same moment. Sections are
     // the page's stacking units: if the embed's section shrinks, every
@@ -939,6 +936,17 @@ function ptmdFitEmbed(frame, isMobile, sectionId) {
         } catch (error) {
           console.info('[PTMD Embed Height] named section refused:', sectionId, String(error && error.message || error));
         }
+      }
+    }
+    // The frame itself LAST (live read 2026-12-26: the section took the
+    // height but the frame stayed at its editor height — the container
+    // writes were re-asserting it). Its read-back says whether it stuck.
+    if (Number(frame.height) !== d.height) {
+      try {
+        frame.height = d.height;
+        console.info('[PTMD Embed Height] frame read-back:', frame.id, Number(frame.height), 'target', d.height);
+      } catch (error) {
+        console.info('[PTMD Embed Height] frame refused:', frame.id, String(error && error.message || error));
       }
     }
   });
