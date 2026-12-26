@@ -877,8 +877,23 @@ const ptmdDynamicServices = Object.freeze({
 const ptmdQuoteOnlyRows = new Set(['aircraft-detailing','private-collection-detailing','boat-ceramic-coating','camper-ceramic-coating']);
 const ptmdNewSlots = Object.freeze({
   title: '#text58', description: '#text649', action: '#button218',
-  video: '#videoBox1', still: '#image61', pricing: '#html1',
+  video: '#videoBox1', still: '#image61',
   guidance: '#text651', faq: '#html30', dataset: '#dynamicDataset'
+});
+// Pricing embeds: one editor element per distinct pricing content, added
+// and sized in the editor (Ryan, 2026-12-26). The code only expands the
+// current service's embed and collapses the rest — no height writes.
+const ptmdPricingEmbedByUrl = Object.freeze({
+  'https://freequincy.github.io/service-embeds/section.html?service=boat&section=packages': '#pricing-boat',
+  'https://freequincy.github.io/service-embeds/section.html?service=rv&section=packages': '#pricing-rv',
+  'https://freequincy.github.io/service-embeds/section.html?service=truck&section=packages': '#pricing-truck',
+  'https://freequincy.github.io/service-embeds/section.html?service=fleet&section=packages': '#pricing-fleet',
+  'https://freequincy.github.io/service-embeds/section.html?service=ceramic&section=packages': '#pricing-ceramic',
+  'https://freequincy.github.io/section-flow-preview.html?section=packages': '#pricing-flow',
+  'https://freequincy.github.io/service-embeds/section.html?service=aircraft&section=quote': '#pricing-aircraft',
+  'https://freequincy.github.io/service-embeds/section.html?service=collection&section=quote': '#pricing-collection',
+  'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/pricing/?service=camper-ceramic-coating': '#pricing-camper-ceramic',
+  'https://ptmd-learn-more.smartforms-ptmd-frontend.pages.dev/pricing/?service=boat-ceramic-coating': '#pricing-boat-ceramic'
 });
 // Only the old title/gallery elements physically overlapped by the new template.
 // Leave anchor1, navigation, reviews, work, policies and service area content alone.
@@ -892,75 +907,6 @@ function ptmdElement(id) {
 function ptmdHasRemappedTemplate() {
   const values = Object.values(ptmdNewSlots).map(ptmdElement);
   return values.every(Boolean);
-}
-// Embed height, box side: the service-embeds content already reports its
-// content height ({type:'ptmd-resize', source:'ptmd-service-section', height}).
-// Listen and set the embed BOX height in the editor element itself.
-// Desktop only — mobile keeps its editor-set height. Content is untouched.
-function ptmdFitEmbed(frame, isMobile, sectionId, frameId) {
-  if (typeof frame?.onMessage !== 'function') return;
-  frame.onMessage((event) => {
-    const d = event?.data;
-    if (!d || d.type !== 'ptmd-resize' || d.source !== 'ptmd-service-section') return;
-    if (!Number.isInteger(d.height) || d.height < 1 || d.height > 20000) return;
-    if (isMobile) return;
-    // Resize every container that holds the embed — column, strip, and the
-    // section itself — to the same height, at the same moment. Sections are
-    // the page's stacking units: if the embed's section shrinks, every
-    // section below it rises. Guarded per level: a refusal at one level
-    // leaves the others standing, and each read-back log says which took it.
-    try {
-      let node = frame.parent;
-      while (node) {
-        if ((node.type === 'Column' || node.type === 'ColumnStrip' || node.type === 'Strip' || node.type === 'Section')
-          && Number(node.height) !== d.height) {
-          try {
-            node.height = d.height;
-            console.info('[PTMD Embed Height] container read-back:', node.type, node.id, Number(node.height), 'target', d.height);
-          } catch (error) {
-            console.info('[PTMD Embed Height] container refused:', node.type, node.id, String(error && error.message || error));
-          }
-        }
-        if (node.type === 'Section') break;
-        node = node.parent;
-      }
-    } catch (_) {}
-    // The named section, addressed directly: the pricing embed lives on
-    // #section3. Same height, same moment, its own read-back.
-    if (sectionId) {
-      const section = ptmdElement(sectionId);
-      if (section && Number(section.height) !== d.height) {
-        try {
-          section.height = d.height;
-          console.info('[PTMD Embed Height] named section read-back:', sectionId, Number(section.height), 'target', d.height);
-        } catch (error) {
-          console.info('[PTMD Embed Height] named section refused:', sectionId, String(error && error.message || error));
-        }
-      }
-    }
-    // The frame FOLLOWS, after a short delay — the containers resize first
-    // and the layout settles, then the frame is resized BY NAME, fresh
-    // (Ryan, 2026-12-26: "maybe one needs to follow the other with a
-    // delay"). An immediate attempt runs too; the delayed write is the one
-    // that counts, and its read-back says whether it stuck.
-    const writeFrame = () => {
-      const target = (frameId && ptmdElement(frameId)) || frame;
-      if (target && Number(target.height) !== d.height) {
-        try {
-          target.height = d.height;
-          console.info('[PTMD Embed Height] frame read-back:', frameId || target.id, Number(target.height), 'target', d.height);
-        } catch (error) {
-          console.info('[PTMD Embed Height] frame refused:', frameId || target.id, String(error && error.message || error));
-        }
-      }
-    };
-    writeFrame();
-    setTimeout(writeFrame, 250);
-  });
-}
-function ptmdAskMeasure(frame) {
-  if (typeof frame?.postMessage !== 'function') return;
-  try { frame.postMessage({ type: 'ptmd-measure-section' }); } catch (_) {}
 }
 function ptmdResolveService(row, mode, path, prefix) {
   const route = row?.['link-Services-serviceName'];
@@ -981,8 +927,19 @@ $w.onReady(() => {
   const dataset = el.dataset;
   if (typeof dataset.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
   const isMobile = wixWindowFrontend.formFactor === 'Mobile';
-  ptmdFitEmbed(el.pricing, isMobile, '#section3', '#html1');
-  ptmdFitEmbed(el.faq, isMobile, null, '#html30');
+  // Pricing embeds: expand the current service's, collapse the rest.
+  const pricingEmbeds = Object.values(ptmdPricingEmbedByUrl).map(id => [id, ptmdElement(id)]).filter(([, embed]) => embed);
+  const legacyPricing = ptmdElement('#html1');
+  let activePricingEmbed = null;
+  function showPricingEmbed(url) {
+    const targetId = url ? ptmdPricingEmbedByUrl[url] : null;
+    activePricingEmbed = null;
+    for (const [id, embed] of pricingEmbeds) {
+      if (id === targetId) { embed.expand(); embed.show(); activePricingEmbed = embed; }
+      else { embed.hide(); embed.collapse(); }
+    }
+    if (legacyPricing) { legacyPricing.hide(); legacyPricing.collapse(); }
+  }
   // Hide old duplicate layers; on mobile collapse them to remove their stacked space.
   for (const id of ptmdRetiredHero) {
     const item = ptmdElement(id);
@@ -999,12 +956,11 @@ $w.onReady(() => {
   el.action.onClick(() => {
     if (!applied) return;
     if (quoteOnly) return wixWindowFrontend.openLightbox('Free Quote');
-    return el.pricing.scrollTo();
+    if (activePricingEmbed) return activePricingEmbed.scrollTo();
   });
   el.video.hide();
   el.still.hide();
-  el.pricing.hide();
-  el.pricing.collapse();
+  showPricingEmbed(null);
   el.faq.hide();
   let applied = null;
   function refresh() {
@@ -1019,7 +975,7 @@ $w.onReady(() => {
         el.action.disable();
         el.video.hide();
         el.still.hide();
-        el.pricing.collapse();
+        showPricingEmbed(null);
         el.faq.collapse();
         applied = null;
       }
@@ -1053,20 +1009,12 @@ $w.onReady(() => {
 		if (typeof entry.still === 'string' && entry.still.startsWith('wix:image://') && el.still.src !== entry.still) el.still.src = entry.still;
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
-    if (quoteOnly) {
-      // No rate or package data: collapse the native outer Wix element, not merely its child.
-      el.pricing.hide();
-      el.pricing.collapse();
-    } else {
-      if (el.pricing.src !== entry.pricing) el.pricing.src = entry.pricing;
-      el.pricing.expand();
-      el.pricing.show();
-    }
+    // Expand the current service's pricing embed, collapse the rest.
+    // Quote-only services have their own quote/guide embeds in the set.
+    showPricingEmbed(entry.pricing);
     if (el.faq.src !== entry.faq) el.faq.src = entry.faq;
     el.faq.expand();
     el.faq.show();
-    ptmdAskMeasure(el.pricing);
-    ptmdAskMeasure(el.faq);
     console.info('[PTMD Dynamic Services] record mapped:', row['link-Services-serviceName'], quoteOnly ? 'quote-only' : 'packages');
   }
   dataset.onReady(() => {
