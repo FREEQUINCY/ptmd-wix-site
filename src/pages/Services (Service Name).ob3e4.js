@@ -767,8 +767,8 @@ const ptmdDynamicServices = Object.freeze({
     "before": "An interior detail can cover the driver’s area, upholstery, kitchen and bathroom. Share the overall length, slide-outs and available working space for an accurate quote.",
     "pricing": "https://freequincy.github.io/service-embeds/section.html?service=rv&section=packages",
     "faq": "https://3eb739bd.ptmd-service-grid-review.pages.dev/faq/?service=rv-detailing",
-    "video": "wix:video://v1/e81220_67a935dcad5b4df38d53af0ac9155777/prime-rv.mp4#posterUri=e81220_67a935dcad5b4df38d53af0ac9155777f002.jpg&posterWidth=1920&posterHeight=1080",
-    "still": null,
+    "video": null,
+    "still": "wix:image://v1/137ddc_c761e303871143b5a086272c02cbb85f~mv2_d_4032_3024_s_4_2.jpg/17-3-19-1339.jpg#originWidth=4032&originHeight=3024",
     "source": "https://1420862-ae9e607eb5974354a627326ebaa4e4a7-6-latest.app.atoms.dev/services/rv"
   },
   "truck-wash-detailing": {
@@ -977,6 +977,9 @@ $w.onReady(() => {
     } else {
       el.video.hide();
       if (isMobile) { el.video.collapse(); el.still.expand(); }
+		// A wix:image still in the record is set from the record; any other
+		// record keeps the native #image61 placement untouched.
+		if (typeof entry.still === 'string' && entry.still.startsWith('wix:image://') && el.still.src !== entry.still) el.still.src = entry.still;
       el.still.show(); // exact pt6.webp placed as native #image61; no invented video.
     }
     if (quoteOnly) {
@@ -996,44 +999,6 @@ $w.onReady(() => {
   dataset.onReady(() => {
     if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
     if (typeof wixLocationFrontend.onChange === 'function') wixLocationFrontend.onChange(refresh);
-    refresh();
-  });
-});
-
-/* PTMD_RV_HERO_IMAGE */
-// RV Detailing only: the hero box video is replaced by Ryan's image
-// (2026-12-26). Mirrors the file's other per-item blocks: exact item
-// _id + route, dataset.onReady + onCurrentIndexChanged, restore on
-// navigation away. Element IDs read from the editor code panel
-// 2026-12-26: hero video box = #videoBox1, hero image = #image61.
-$w.onReady(() => {
-  const mode = wixWindowFrontend.viewMode;
-  if (wixWindowFrontend.rendering.env !== 'browser' || (mode !== 'Site' && mode !== 'Preview')) return;
-  const dataset = $w('#dynamicDataset');
-  const box = $w('#videoBox1');
-  const img = $w('#image61');
-  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
-  const RV_ID = '7389573c-ccd0-4937-8cba-306244675ae1';
-  const RV_IMG = 'wix:image://v1/137ddc_c761e303871143b5a086272c02cbb85f~mv2_d_4032_3024_s_4_2.jpg/17-3-19-1339.jpg#originWidth=4032&originHeight=3024';
-  let applied;
-  function refresh() {
-    const item = dataset.getCurrentItem();
-    const isRV = item?._id === RV_ID && item['link-Services-serviceName'] === '/Services/rv-detailing';
-    if (!isRV) {
-      if (applied !== undefined) {
-        if (box.collapsed) box.expand();
-        img.src = applied;
-        applied = undefined;
-      }
-      return;
-    }
-    if (applied !== undefined) return;
-    applied = img.src;
-    if (!box.collapsed && typeof box.collapse === 'function') box.collapse();
-    if (img.src !== RV_IMG) img.src = RV_IMG;
-  }
-  dataset.onReady(() => {
-    if (typeof dataset.onCurrentIndexChanged === 'function') dataset.onCurrentIndexChanged(refresh);
     refresh();
   });
 });
