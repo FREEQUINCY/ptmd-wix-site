@@ -1,3 +1,4 @@
+import wixLocation from 'wix-location';
 import { getServiceLoop } from 'backend/service-loop';
 // Velo API Reference: https://www.wix.com/velo/reference/api-overview/introduction
 
