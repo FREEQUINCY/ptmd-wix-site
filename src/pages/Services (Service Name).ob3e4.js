@@ -938,20 +938,24 @@ function ptmdFitEmbed(frame, isMobile, sectionId, frameId) {
         }
       }
     }
-    // The frame itself LAST, addressed BY NAME, fresh, at the moment of the
-    // message — the pattern that worked for #section3. (Live read
-    // 2026-12-26: the section, looked up by name inside this handler, took
-    // its height; the frame, held in a reference captured at page load,
-    // never did.) Its read-back says whether it stuck.
-    const target = (frameId && ptmdElement(frameId)) || frame;
-    if (target && Number(target.height) !== d.height) {
-      try {
-        target.height = d.height;
-        console.info('[PTMD Embed Height] frame read-back:', frameId || target.id, Number(target.height), 'target', d.height);
-      } catch (error) {
-        console.info('[PTMD Embed Height] frame refused:', frameId || target.id, String(error && error.message || error));
+    // The frame FOLLOWS, after a short delay — the containers resize first
+    // and the layout settles, then the frame is resized BY NAME, fresh
+    // (Ryan, 2026-12-26: "maybe one needs to follow the other with a
+    // delay"). An immediate attempt runs too; the delayed write is the one
+    // that counts, and its read-back says whether it stuck.
+    const writeFrame = () => {
+      const target = (frameId && ptmdElement(frameId)) || frame;
+      if (target && Number(target.height) !== d.height) {
+        try {
+          target.height = d.height;
+          console.info('[PTMD Embed Height] frame read-back:', frameId || target.id, Number(target.height), 'target', d.height);
+        } catch (error) {
+          console.info('[PTMD Embed Height] frame refused:', frameId || target.id, String(error && error.message || error));
+        }
       }
-    }
+    };
+    writeFrame();
+    setTimeout(writeFrame, 250);
   });
 }
 function ptmdAskMeasure(frame) {
