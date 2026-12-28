@@ -61,7 +61,7 @@ $w.onReady(() => {
   // Editor Preview can have no public route prefix, so do not gate this by path.
   const legacyReviews = 'https://smartforms-ptmd-frontend.pages.dev/reviews-feed/';
   const reviewBefore = 'https://ptmd-welcome-reviews.smartforms-ptmd-frontend.pages.dev/reviews-feed/';
-  const canonicalReviews = bookingActionHost + '/reviews-feed/';
+  const canonicalReviews = 'https://freequincy.github.io/ptmd-quote-chatbot/reviews-feed/';
   const frames = $w('HtmlComponent');
   frames.forEach(frame => {
     if (frame.src === legacyReviews || frame.src === reviewBefore) frame.src = canonicalReviews;
