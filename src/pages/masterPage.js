@@ -157,3 +157,59 @@ $w.onReady(() => {
   });
 });
 
+
+// PTMD_SITE_TRACING_V1 — session tracing to Worker 2 (journey store).
+// One session id per visit (Wix session storage). First page view sends
+// 'landed' with the referrer + UTM/click ids on the link; route changes send
+// 'page_view'. The id is handed to the quote form frame so the form's lead
+// and quote events land in the same journey — the lead carries its source.
+import { session as ptmdTraceStore } from 'wix-storage-frontend';
+import { fetch as ptmdTraceFetch } from 'wix-fetch';
+
+const PTMD_W2 = 'https://ptmd-intelligence.ryandennie.workers.dev';
+function ptmdTraceId() {
+  try {
+    let sid = ptmdTraceStore.getItem('ptmd-site-session');
+    if (!sid) {
+      sid = globalThis.crypto && globalThis.crypto.randomUUID
+        ? globalThis.crypto.randomUUID()
+        : Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
+            b => b.toString(16).padStart(2, '0')).join('');
+      ptmdTraceStore.setItem('ptmd-site-session', sid);
+      return { sid, fresh: true };
+    }
+    return { sid, fresh: false };
+  } catch (e) { return { sid: null, fresh: false }; }
+}
+function ptmdTraceSend(type, extra) {
+  const { sid } = ptmdTraceId();
+  if (!sid) return;
+  const q = ptmdInventoryLocation.query || {};
+  const data = Object.assign({}, extra || {});
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid']
+    .forEach(k => { if (q[k]) data[k] = q[k]; });
+  ptmdTraceFetch(PTMD_W2 + '/v1/journey/event', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: sid, type,
+      page: '/' + ptmdInventoryLocation.path.join('/'),
+      referrer: ptmdInventoryWindow.referrer || '',
+      data
+    })
+  }).catch(() => {});
+}
+
+$w.onReady(() => {
+  if (ptmdInventoryWindow.viewMode !== 'Site') return;
+  const { sid, fresh } = ptmdTraceId();
+  if (!sid) return;
+  if (fresh) ptmdTraceSend('landed', { first: true });
+  ptmdInventoryLocation.onChange(() => ptmdTraceSend('page_view'));
+  $w('HtmlComponent').forEach(frame => {
+    if (typeof frame.src === 'string' && frame.src.indexOf('ptmd-quote-chatbot') > -1) {
+      frame.postMessage({ type: 'ptmd.site.session', sessionId: sid });
+      ptmdTraceSend('form_open', {});
+    }
+  });
+});
