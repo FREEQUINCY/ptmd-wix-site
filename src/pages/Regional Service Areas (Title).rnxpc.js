@@ -1,11 +1,5 @@
 // PTMD location master: existing service destinations only.
-const PTMD_SITE = "https://www.primetimemobiledetail.com";
-const SERVICE_LINKS = [
-  ["Explore Mobile Detailing", PTMD_SITE + "/auto-detail"],
-  ["Explore Ceramic Coating", PTMD_SITE + "/ceramic-coating-nc"],
-  ["Explore Window Tinting", PTMD_SITE + "/primetimewindowtint"],
-  ["Call to confirm vehicle and package", "tel:+19194360143"]
-];
+import { PTMD_SITE, PTMD_SERVICE_LINKS as SERVICE_LINKS, PTMD_LOCATION_FAQ_BASE } from 'public/ptmd-links.js';
 function linkPhrase(element, phrase, url) {
   const html = element.html;
   if (!html || !html.includes(phrase)) return;
@@ -35,7 +29,7 @@ $w.onReady(function () {
 $w.onReady(function () {
   const dataset = $w('#dynamicDataset');
   const faq = $w('#html22');
-  const base = 'https://smartforms-ptmd-frontend.pages.dev/location-faq/';
+  const base = PTMD_LOCATION_FAQ_BASE;
   let previous;
   onUsrDatasetReady(dataset, () => {
     const item = dataset.getCurrentItem();
