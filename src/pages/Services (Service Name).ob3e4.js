@@ -1058,3 +1058,34 @@ $w.onReady(function () {
   wire(MIRROR, 'mirror-instant');
   getServiceLoop().then(list => { if (list && list.length) wire(list, 'backend'); }).catch(e => console.log('[PTMD LOOP] backend list unavailable:', e.message));
 });
+
+
+// Per-service warranty terms (Lamar's terms, 2026-12-30). The template carries
+// #perServiceWarrantyTerms (this service's terms) and #allWarranties (the part
+// that applies to all warranties). Services with no terms of their own get
+// both elements collapsed.
+const PTMD_WARRANTY_TERMS = {
+  '/Services/ceramic-coating-summary': '• Ceramic Top Coat 2 years, Silver 5 years, Gold 10 years, Diamond for as long as you own the vehicle.\n• Requires a yearly Ceramic Boost with Prime Time within 30 days of the install anniversary.',
+  '/Services/boat-ceramic-coating': '• Term: the term for your Silver, Gold or Diamond package is written on your warranty certificate and starts on the install date.\n• What it covers: coated gelcoat and paint above the waterline, on the surfaces listed on your certificate, against oxidizing, chalking and losing gloss from the sun, and loss of water beading.\n• What we do: we inspect the area and clean, correct or re-coat it, with no charge for coating or labor.\n• To keep it active: a yearly Ceramic Boost with Prime Time within 30 days of the install anniversary, a fresh-water rinse after every outing, and no acid hull cleaners. We recommend a Boost every 6 months for boats kept in salt or brackish water or in a wet slip.\n• Not covered: anything below the waterline; dock, fender, line or trailer wear; collision, grounding, storm or other accidents; droppings, waterline scum, marine growth or exhaust and fuel stains left to sit; cracks, blisters or oxidation that were there before; and repairs or repainting done afterward.',
+  '/Services/camper-ceramic-coating': '• Term: the term for your Silver, Gold or Diamond package is written on your warranty certificate and starts on the install date.\n• What it covers: coated paint and fiberglass, on the surfaces listed on your certificate, against oxidizing, chalking and losing gloss from the sun, and loss of water beading.\n• What we do: we inspect the area and clean, correct or re-coat it, with no charge for coating or labor.\n• To keep it active: a yearly Ceramic Boost with Prime Time within 30 days of the install anniversary, pH-neutral soap, and no spinning-brush or truck stop washes.\n• Not covered: the roof, seams, sealants, leaks or water damage; fiberglass separating or cracking; decals that were already cracked, faded or lifting; rock chips, tree limbs and scrapes; collision, storm or other accidents; black streaks, sap, bugs or droppings left to sit; harsh cleaners; and repairs or repainting done afterward.'
+};
+$w.onReady(() => {
+  if (ptmdHasRemappedTemplate()) return;
+  const dataset = $w('#dynamicDataset');
+  if (typeof dataset?.onReady !== 'function' || typeof dataset.getCurrentItem !== 'function') return;
+  dataset.onReady(() => {
+    let termsEl, allEl;
+    try { termsEl = $w('#perServiceWarrantyTerms'); allEl = $w('#allWarranties'); } catch (e) { return; }
+    if (!termsEl || !allEl) return;
+    const item = dataset.getCurrentItem();
+    const terms = item ? PTMD_WARRANTY_TERMS[item['link-Services-serviceName']] : undefined;
+    if (terms) {
+      termsEl.text = terms;
+      termsEl.expand();
+      allEl.expand();
+    } else {
+      termsEl.collapse();
+      allEl.collapse();
+    }
+  });
+});
