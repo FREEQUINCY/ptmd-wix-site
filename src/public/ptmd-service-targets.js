@@ -12,6 +12,12 @@ export const targets = Object.freeze({
     "title": "Tesla-Safe Signature Detail",
     "expectedPath": "/tesla-safe-signature-detail"
   },
+  "ppf": {
+    "kind": "wix-page",
+    "pageId": "dz9gk",
+    "title": "Paint Protection Film",
+    "expectedPath": "/paintprotectionfilm"
+  },
   "mold": {
     "kind": "wix-page",
     "pageId": "xcupv",
